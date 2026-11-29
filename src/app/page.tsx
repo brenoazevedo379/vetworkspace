@@ -3522,6 +3522,17 @@ function StudyRichEditor({
   const inlineImageInputRef = useRef<HTMLInputElement>(null)
   const savedRangeRef = useRef<Range | null>(null)
   const [isPreparingInlineImage, setIsPreparingInlineImage] = useState(false)
+  const [isHighlighterOpen, setIsHighlighterOpen] = useState(false)
+  const [highlightColor, setHighlightColor] = useState('#fff3a3')
+
+  const highlightColors = [
+    { name: 'Amarelo', value: '#fff3a3' },
+    { name: 'Rosa', value: '#fecdd3' },
+    { name: 'Verde', value: '#bbf7d0' },
+    { name: 'Azul', value: '#bfdbfe' },
+    { name: 'Lilás', value: '#ddd6fe' },
+    { name: 'Cinza', value: '#e5e7eb' },
+  ]
 
   useEffect(() => {
     const editor = editorRef.current
@@ -3567,6 +3578,27 @@ function StudyRichEditor({
   const runCommand = (command: string, commandValue?: string) => {
     restoreSelection()
     document.execCommand(command, false, commandValue)
+    emitChange()
+  }
+
+  const applyHighlight = (color: string) => {
+    restoreSelection()
+
+    const command = document.queryCommandSupported('hiliteColor') ? 'hiliteColor' : 'backColor'
+    document.execCommand(command, false, color)
+
+    setHighlightColor(color)
+    setIsHighlighterOpen(false)
+    emitChange()
+  }
+
+  const removeHighlight = () => {
+    restoreSelection()
+
+    const command = document.queryCommandSupported('hiliteColor') ? 'hiliteColor' : 'backColor'
+    document.execCommand(command, false, 'transparent')
+
+    setIsHighlighterOpen(false)
     emitChange()
   }
 
@@ -3767,16 +3799,80 @@ function StudyRichEditor({
           />
         </label>
 
-        <label title="Marca-texto" className="h-8 px-2 rounded-lg border border-stone-200 bg-white hover:bg-pink-50 flex items-center gap-1 text-[9px] font-bold text-stone-500 cursor-pointer">
-          🖍
-          <input
-            type="color"
-            defaultValue="#fff3a3"
-            className="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer"
-            onMouseDown={rememberSelection}
-            onChange={e => runCommand('hiliteColor', e.target.value)}
-          />
-        </label>
+        <div className="relative">
+          <button
+            type="button"
+            title="Marca-texto"
+            aria-expanded={isHighlighterOpen}
+            onMouseDown={e => {
+              e.preventDefault()
+              rememberSelection()
+              setIsHighlighterOpen(prev => !prev)
+            }}
+            className={`h-8 px-2.5 rounded-lg border flex items-center gap-1.5 text-[9px] font-bold transition ${
+              isHighlighterOpen
+                ? 'border-pink-300 bg-pink-50 text-pink-800'
+                : 'border-stone-200 bg-white hover:bg-pink-50 text-stone-600'
+            }`}
+          >
+            <span>🖍</span>
+            <span>Marca-texto</span>
+            <span
+              className="w-3.5 h-3.5 rounded-full border border-stone-300"
+              style={{ backgroundColor: highlightColor }}
+            />
+            <span className="text-[8px]">▾</span>
+          </button>
+
+          {isHighlighterOpen && (
+            <div className="absolute left-0 top-10 z-50 w-[260px] bg-white border border-pink-200 rounded-2xl shadow-xl p-3">
+              <div className="text-[9px] font-extrabold text-stone-500 uppercase tracking-wider mb-2">
+                Escolha a cor
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {highlightColors.map(color => (
+                  <button
+                    key={color.value}
+                    type="button"
+                    title={`Marca-texto ${color.name}`}
+                    onMouseDown={e => {
+                      e.preventDefault()
+                      applyHighlight(color.value)
+                    }}
+                    className={`h-9 px-2 rounded-xl border flex items-center gap-2 text-[9px] font-bold text-stone-700 transition ${
+                      highlightColor === color.value
+                        ? 'border-pink-400 bg-pink-50 ring-2 ring-pink-100'
+                        : 'border-stone-200 bg-white hover:border-pink-300 hover:bg-pink-50/40'
+                    }`}
+                  >
+                    <span
+                      className="w-5 h-5 rounded-md border border-black/10 shrink-0"
+                      style={{ backgroundColor: color.value }}
+                    />
+                    <span>{color.name}</span>
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                title="Remover somente o marca-texto"
+                onMouseDown={e => {
+                  e.preventDefault()
+                  removeHighlight()
+                }}
+                className="mt-3 w-full h-9 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-100 text-[10px] font-extrabold text-rose-700 transition"
+              >
+                ✕ Remover marca-texto
+              </button>
+
+              <p className="mt-2 text-[8px] leading-relaxed text-stone-400">
+                Selecione o trecho antes. Remover marca-texto mantém negrito, itálico, links e outras formatações.
+              </p>
+            </div>
+          )}
+        </div>
 
         <span className="w-px h-6 bg-stone-200 mx-0.5" />
 
@@ -3837,14 +3933,14 @@ function StudyRichEditor({
 
         <button
           type="button"
-          title="Remover formatação"
+          title="Limpar todas as formatações do trecho"
           onMouseDown={e => {
             e.preventDefault()
             runCommand('removeFormat')
           }}
           className="h-8 px-2 rounded-lg border border-stone-200 bg-white hover:bg-stone-100 text-[10px] font-bold text-stone-600"
         >
-          Limpar
+          Limpar formatação
         </button>
 
         <button
