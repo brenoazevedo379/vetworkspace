@@ -3532,6 +3532,12 @@ function StudyRichEditor({
     { name: 'Azul', value: '#bfdbfe' },
     { name: 'Lilás', value: '#ddd6fe' },
     { name: 'Cinza', value: '#e5e7eb' },
+    { name: 'Laranja', value: '#fed7aa' },
+    { name: 'Pêssego', value: '#fecaca' },
+    { name: 'Menta', value: '#a7f3d0' },
+    { name: 'Turquesa', value: '#99f6e4' },
+    { name: 'Ciano', value: '#a5f3fc' },
+    { name: 'Roxo', value: '#c4b5fd' },
   ]
 
   useEffect(() => {
