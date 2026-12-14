@@ -174,6 +174,7 @@ interface CommissionProjectionData {
   cnpjSales: string
   cpfTarget: string
   totalTarget: string
+  desiredCommission: string
   clinicSales: string
   clinicTarget: string
   currentDay: number
@@ -4080,7 +4081,7 @@ export default function VetWorkspaceBeatrizV28() {
     setIsMounted(true)
   }, [])
 
-  const [activeTab, setActiveTab] = useState<'painel' | 'estudos' | 'pacientes' | 'calculadora' | 'bsa' | 'ia' | 'condolencias' | 'tarefas' | 'calendario' | 'financas' | 'comissoes' | 'clinicaprojecao' | 'wishlist' | 'especialistas' | 'pessoal' | 'labref' | 'protocolos' | 'nadir' | 'extravasamento' | 'ajustes' | 'funcaorganica' | 'toxicidadevcog' | 'interacoesonco' | 'posquimio' | 'histologia' | 'nutricaoenergia' | 'nutricaoecc' | 'nutricaotoxicos' | 'nutricaodieta' | 'receitas'>('painel')
+  const [activeTab, setActiveTab] = useState<'painel' | 'estudos' | 'pacientes' | 'calculadora' | 'bsa' | 'ia' | 'condolencias' | 'tarefas' | 'calendario' | 'financas' | 'meumes' | 'comissoes' | 'clinicaprojecao' | 'wishlist' | 'especialistas' | 'pessoal' | 'labref' | 'protocolos' | 'nadir' | 'extravasamento' | 'ajustes' | 'funcaorganica' | 'toxicidadevcog' | 'interacoesonco' | 'posquimio' | 'histologia' | 'nutricaoenergia' | 'nutricaoecc' | 'nutricaotoxicos' | 'nutricaodieta' | 'receitas'>('painel')
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isPersonalSidebarOpen, setIsPersonalSidebarOpen] = useState(true)
   const [saveStatus, setSaveStatus] = useState('Sincronizado')
@@ -5630,6 +5631,7 @@ export default function VetWorkspaceBeatrizV28() {
 
   const currentFinanceMonthKey = todayDateKey.slice(0, 7)
   const [financeSelectedMonth, setFinanceSelectedMonth] = useState(currentFinanceMonthKey)
+  const [monthlySummaryMonth, setMonthlySummaryMonth] = useState(currentFinanceMonthKey)
   const [monthlyIncomeByMonth, setMonthlyIncomeByMonth] = useState<Record<string, number>>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('vet_monthly_income_map_v28')
@@ -5660,6 +5662,7 @@ export default function VetWorkspaceBeatrizV28() {
       cnpjSales: '',
       cpfTarget: '',
       totalTarget: '',
+      desiredCommission: '',
       clinicSales: '',
       clinicTarget: '',
       currentDay: Math.max(1, Math.min(currentDayNum, daysInCurrentMonth)),
@@ -5687,6 +5690,7 @@ export default function VetWorkspaceBeatrizV28() {
             cnpjSales: String(parsed?.cnpjSales ?? ''),
             cpfTarget: String(parsed?.cpfTarget ?? fallback.cpfTarget),
             totalTarget: String(parsed?.totalTarget ?? ''),
+            desiredCommission: String(parsed?.desiredCommission ?? ''),
             clinicSales: String(parsed?.clinicSales ?? ''),
             clinicTarget: String(parsed?.clinicTarget ?? ''),
             currentDay: Number(parsed?.currentDay) || fallback.currentDay,
@@ -5777,6 +5781,7 @@ export default function VetWorkspaceBeatrizV28() {
     const totalTarget = commissionValue(commissionProjection.totalTarget)
     const clinicSales = commissionValue(commissionProjection.clinicSales)
     const clinicTarget = commissionValue(commissionProjection.clinicTarget)
+    const desiredCommissionTarget = commissionValue(commissionProjection.desiredCommission)
     const hasClinicSales = commissionProjection.clinicSales.trim() !== ''
     const totalDays = Math.max(1, Math.min(31, Number(commissionProjection.totalDays) || 1))
     const currentDay = Math.max(1, Math.min(totalDays, Number(commissionProjection.currentDay) || 1))
@@ -5806,6 +5811,25 @@ export default function VetWorkspaceBeatrizV28() {
     const optimisticCnpjSales = projectedCnpjSales * optimisticFactor
     const optimisticTotalSales = projectedTotalSales * optimisticFactor
     const optimisticTotalCommission = projectedTotalCommission * optimisticFactor
+
+    const desiredCommissionRemaining = Math.max(desiredCommissionTarget - guaranteedTotal, 0)
+    const reversePlan = (cpfShare: number) => {
+      const safeCpfShare = Math.max(0, Math.min(1, cpfShare))
+      const cpfCommissionNeeded = desiredCommissionRemaining * safeCpfShare
+      const cnpjCommissionNeeded = desiredCommissionRemaining * (1 - safeCpfShare)
+      const cpfSalesNeeded = cpfCommissionNeeded / 0.05
+      const cnpjSalesNeeded = cnpjCommissionNeeded / 0.025
+      const totalSalesNeeded = cpfSalesNeeded + cnpjSalesNeeded
+      return {
+        cpfSalesNeeded,
+        cnpjSalesNeeded,
+        totalSalesNeeded,
+        dailySalesNeeded: remainingDays > 0 ? totalSalesNeeded / remainingDays : totalSalesNeeded,
+      }
+    }
+    const reverseMoreCpf = reversePlan(0.7)
+    const reverseBalanced = reversePlan(0.5)
+    const reverseMoreCnpj = reversePlan(0.3)
 
     const projectedClinicSales = clinicSales * projectionFactor
     const conservativeClinicSales = projectedClinicSales * conservativeFactor
@@ -5873,6 +5897,11 @@ export default function VetWorkspaceBeatrizV28() {
       optimisticCnpjSales,
       optimisticTotalSales,
       optimisticTotalCommission,
+      desiredCommissionTarget,
+      desiredCommissionRemaining,
+      reverseMoreCpf,
+      reverseBalanced,
+      reverseMoreCnpj,
       clinicSales,
       clinicTarget,
       hasClinicSales,
@@ -7780,6 +7809,94 @@ export default function VetWorkspaceBeatrizV28() {
   // "totalGastos" representa o dinheiro que efetivamente saiu do caixa.
   const totalGastos = totalPaidExpensesThisMonth
 
+  const monthlySummaryMetrics = useMemo(() => {
+    const closed = commissionClosedMonths.find(item => item.month === monthlySummaryMonth)
+    const isLiveMonth = monthlySummaryMonth === commissionProjection.month
+    const isCurrentCalendarMonth = monthlySummaryMonth === currentFinanceMonthKey
+    const isClosed = Boolean(closed)
+
+    const fixedSalary = monthlySummaryMonth >= PRIMARY_SALARY_START_MONTH
+      ? (closed?.fixedSalary || PRIMARY_SALARY_AMOUNT)
+      : 0
+
+    const commission = closed?.totalCommission ?? (isLiveMonth ? commissionMetrics.guaranteedTotal : 0)
+    const projectedCommission = closed?.totalCommission ?? (isLiveMonth ? commissionMetrics.projectedTotalCommission : commission)
+    const totalEarnings = fixedSalary + commission
+    const projectedEarnings = fixedSalary + projectedCommission
+
+    const paidExpenses = finances
+      .filter(item => {
+        if (getExpenseStatus(item) !== 'Pago') return false
+        return item.paidDate
+          ? isIsoInFinanceMonth(item.paidDate, monthlySummaryMonth)
+          : isBrDateInFinanceMonth(item.date, monthlySummaryMonth)
+      })
+      .reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
+
+    const registeredExpenses = finances
+      .filter(item => isBrDateInFinanceMonth(item.date, monthlySummaryMonth))
+      .reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
+
+    const clinicValue = closed?.clinicSales ?? (isLiveMonth ? commissionMetrics.clinicSales : 0)
+    const clinicProjected = closed?.clinicSales ?? (isLiveMonth ? commissionMetrics.projectedClinicSales : clinicValue)
+    const clinicTarget = closed?.clinicTarget ?? (isLiveMonth ? commissionMetrics.clinicTarget : 0)
+    const clinicTargetMet = clinicTarget > 0 && clinicValue >= clinicTarget
+    const clinicProjectedTargetMet = clinicTarget > 0 && clinicProjected >= clinicTarget
+
+    const [yearRaw, monthRaw] = monthlySummaryMonth.split('-')
+    const previousDate = new Date(Number(yearRaw) || currentYear, (Number(monthRaw) || 1) - 2, 1)
+    const previousMonth = `${previousDate.getFullYear()}-${padZero(previousDate.getMonth() + 1)}`
+    const previousClose = commissionClosedMonths.find(item => item.month === previousMonth)
+
+    const comparisonCommissionBase = isClosed ? commission : (isLiveMonth ? projectedCommission : commission)
+    const comparisonClinicBase = isClosed ? clinicValue : (isLiveMonth ? clinicProjected : clinicValue)
+
+    const commissionDeltaPercent = previousClose && previousClose.totalCommission > 0
+      ? ((comparisonCommissionBase - previousClose.totalCommission) / previousClose.totalCommission) * 100
+      : null
+
+    const clinicDeltaPercent = previousClose && previousClose.clinicSales > 0
+      ? ((comparisonClinicBase - previousClose.clinicSales) / previousClose.clinicSales) * 100
+      : null
+
+    return {
+      closed,
+      isLiveMonth,
+      isCurrentCalendarMonth,
+      isClosed,
+      fixedSalary,
+      commission,
+      projectedCommission,
+      totalEarnings,
+      projectedEarnings,
+      paidExpenses,
+      registeredExpenses,
+      balanceAfterExpenses: totalEarnings - paidExpenses,
+      projectedBalanceAfterExpenses: projectedEarnings - paidExpenses,
+      clinicValue,
+      clinicProjected,
+      clinicTarget,
+      clinicTargetMet,
+      clinicProjectedTargetMet,
+      previousMonth,
+      previousClose,
+      commissionDeltaPercent,
+      clinicDeltaPercent,
+    }
+  }, [
+    monthlySummaryMonth,
+    commissionClosedMonths,
+    commissionProjection.month,
+    commissionMetrics.guaranteedTotal,
+    commissionMetrics.projectedTotalCommission,
+    commissionMetrics.clinicSales,
+    commissionMetrics.projectedClinicSales,
+    commissionMetrics.clinicTarget,
+    currentFinanceMonthKey,
+    currentYear,
+    finances,
+  ])
+
   const totalRendaGeral =
     selectedBaseIncome +
     selectedOtherIncome +
@@ -9145,6 +9262,9 @@ export default function VetWorkspaceBeatrizV28() {
           </button>
           <button onClick={() => setActiveTab('financas')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'financas' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
             <DollarSign className="w-4 h-4" /> Finanças & Gastos
+          </button>
+          <button onClick={() => setActiveTab('meumes')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'meumes' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
+            <Wallet className="w-4 h-4" /> Meu Mês
           </button>
           <button onClick={() => setActiveTab('comissoes')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'comissoes' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
             <Activity className="w-4 h-4" /> Projeção de Comissões
@@ -11826,6 +11946,206 @@ export default function VetWorkspaceBeatrizV28() {
             </div>
           )}
 
+          {activeTab === 'meumes' && (
+            <div className="max-w-5xl mx-auto space-y-6">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-pink-500">Resumo automático</span>
+                    <span className={`text-[9px] font-bold rounded-full px-2 py-0.5 border ${
+                      monthlySummaryMetrics.isClosed
+                        ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                        : monthlySummaryMetrics.isLiveMonth
+                          ? 'text-sky-700 bg-sky-50 border-sky-200'
+                          : 'text-stone-500 bg-stone-50 border-stone-200'
+                    }`}>
+                      {monthlySummaryMetrics.isClosed ? 'Mês fechado ✓' : monthlySummaryMetrics.isLiveMonth ? 'Em andamento' : 'Sem fechamento salvo'}
+                    </span>
+                  </div>
+                  <h2 className="text-2xl font-extrabold text-pink-950">Meu Mês</h2>
+                  <p className="text-xs text-stone-400 mt-1 max-w-2xl">
+                    Uma visão única dos ganhos da Bia, gastos pessoais, cofrinho e desempenho da clínica.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-end gap-2 bg-white border border-pink-100 rounded-2xl p-3 shadow-xs">
+                  <label className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">
+                    Mês
+                    <input
+                      type="month"
+                      value={monthlySummaryMonth}
+                      onChange={(e) => setMonthlySummaryMonth(e.target.value)}
+                      className="mt-1 block bg-pink-50/50 border border-pink-200 rounded-xl px-3 py-2 text-xs font-bold text-pink-950 focus:outline-none"
+                    />
+                  </label>
+                  {monthlySummaryMonth !== currentFinanceMonthKey && (
+                    <button
+                      type="button"
+                      onClick={() => setMonthlySummaryMonth(currentFinanceMonthKey)}
+                      className="h-9 px-3 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-[10px] font-extrabold text-pink-700"
+                    >
+                      Mês atual
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-pink-50 via-white to-sky-50 border border-pink-100 rounded-3xl p-5 md:p-6 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-pink-500">Ganhos da Bia</div>
+                    <h3 className="text-base font-black text-pink-950 mt-1 capitalize">{formatCommissionMonth(monthlySummaryMonth)}</h3>
+                  </div>
+                  {monthlySummaryMetrics.isLiveMonth && monthlySummaryMetrics.projectedCommission > monthlySummaryMetrics.commission && (
+                    <div className="text-[9px] font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-full px-3 py-1.5">
+                      Projeção de ganho total: {formatCommissionCurrency(monthlySummaryMetrics.projectedEarnings)}
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="rounded-2xl bg-white border border-pink-100 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Salário fixo</div>
+                    <div className="text-2xl font-black text-pink-950 mt-2">{formatCommissionCurrency(monthlySummaryMetrics.fixedSalary)}</div>
+                  </div>
+                  <div className="rounded-2xl bg-white border border-emerald-100 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Comissões</div>
+                    <div className="text-2xl font-black text-emerald-700 mt-2">{formatCommissionCurrency(monthlySummaryMetrics.commission)}</div>
+                    {monthlySummaryMetrics.isLiveMonth && monthlySummaryMetrics.projectedCommission > monthlySummaryMetrics.commission && (
+                      <div className="text-[9px] text-stone-400 mt-1">Projeção: {formatCommissionCurrency(monthlySummaryMetrics.projectedCommission)}</div>
+                    )}
+                  </div>
+                  <div className="rounded-2xl bg-pink-950 text-white p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-pink-200">Ganho acumulado</div>
+                    <div className="text-2xl font-black mt-2">{formatCommissionCurrency(monthlySummaryMetrics.totalEarnings)}</div>
+                    <div className="text-[9px] text-pink-200 mt-1">Salário + comissão registrada</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="bg-white border border-rose-100 rounded-2xl p-4 shadow-xs">
+                  <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Gastos pagos</div>
+                  <div className="text-xl font-black text-rose-600 mt-1">{formatCommissionCurrency(monthlySummaryMetrics.paidExpenses)}</div>
+                  <div className="text-[9px] text-stone-400 mt-1">Dinheiro que efetivamente saiu no mês.</div>
+                </div>
+
+                <div className="bg-white border border-pink-100 rounded-2xl p-4 shadow-xs">
+                  <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Saldo atual do cofrinho</div>
+                  <div className="text-xl font-black text-pink-800 mt-1">{formatCommissionCurrency(cofrinhoAmount)}</div>
+                  <div className="text-[9px] text-stone-400 mt-1">Saldo atual; o site não registra depósitos históricos por mês.</div>
+                </div>
+
+                <div className={`border rounded-2xl p-4 shadow-xs ${
+                  monthlySummaryMetrics.balanceAfterExpenses >= 0
+                    ? 'bg-emerald-50/50 border-emerald-100'
+                    : 'bg-rose-50/50 border-rose-100'
+                }`}>
+                  <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Resultado após gastos</div>
+                  <div className={`text-xl font-black mt-1 ${monthlySummaryMetrics.balanceAfterExpenses >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    {formatCommissionCurrency(monthlySummaryMetrics.balanceAfterExpenses)}
+                  </div>
+                  {monthlySummaryMetrics.isLiveMonth && monthlySummaryMetrics.projectedEarnings !== monthlySummaryMetrics.totalEarnings && (
+                    <div className="text-[9px] text-stone-400 mt-1">
+                      Com projeção de comissão: {formatCommissionCurrency(monthlySummaryMetrics.projectedBalanceAfterExpenses)}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-white border border-violet-100 rounded-3xl p-5 md:p-6 shadow-xs">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-violet-500">Clínica</div>
+                    <h3 className="text-base font-black text-violet-950 mt-1">Desempenho do mês</h3>
+                    <p className="text-[10px] text-stone-400 mt-1">Valor fechado quando houver snapshot; no mês atual, mostra o acumulado e a projeção.</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('clinicaprojecao')}
+                    className="px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 border border-violet-200 text-[10px] font-extrabold text-violet-700"
+                  >
+                    Abrir Projeção da Clínica
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                  <div className="rounded-2xl bg-violet-50/60 border border-violet-100 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-violet-600">{monthlySummaryMetrics.isClosed ? 'Fechamento da clínica' : 'Clínica acumulada'}</div>
+                    <div className="text-xl font-black text-violet-800 mt-1">{monthlySummaryMetrics.clinicValue > 0 ? formatCommissionCurrency(monthlySummaryMetrics.clinicValue) : '—'}</div>
+                  </div>
+                  <div className="rounded-2xl bg-sky-50/60 border border-sky-100 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-sky-600">Projeção / fechamento</div>
+                    <div className="text-xl font-black text-sky-800 mt-1">{monthlySummaryMetrics.clinicProjected > 0 ? formatCommissionCurrency(monthlySummaryMetrics.clinicProjected) : '—'}</div>
+                  </div>
+                  <div className="rounded-2xl bg-fuchsia-50/60 border border-fuchsia-100 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-fuchsia-600">Meta da clínica</div>
+                    <div className="text-xl font-black text-fuchsia-800 mt-1">{monthlySummaryMetrics.clinicTarget > 0 ? formatCommissionCurrency(monthlySummaryMetrics.clinicTarget) : '—'}</div>
+                    {monthlySummaryMetrics.clinicTarget > 0 && (
+                      <div className={`text-[9px] font-extrabold mt-1 ${
+                        (monthlySummaryMetrics.isClosed ? monthlySummaryMetrics.clinicTargetMet : monthlySummaryMetrics.clinicProjectedTargetMet)
+                          ? 'text-emerald-700'
+                          : 'text-amber-700'
+                      }`}>
+                        {(monthlySummaryMetrics.isClosed ? monthlySummaryMetrics.clinicTargetMet : monthlySummaryMetrics.clinicProjectedTargetMet)
+                          ? 'Meta batida / projetada ✓'
+                          : 'Abaixo da meta'}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {(monthlySummaryMetrics.commissionDeltaPercent !== null || monthlySummaryMetrics.clinicDeltaPercent !== null) && (
+                <div className="bg-stone-950 text-white rounded-3xl p-5 md:p-6 shadow-sm">
+                  <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-stone-500">Comparação com o mês anterior</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                    {monthlySummaryMetrics.commissionDeltaPercent !== null && (
+                      <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+                        <div className="text-[9px] uppercase tracking-wider text-stone-400 font-bold">Comissão</div>
+                        <div className={`text-xl font-black mt-1 ${monthlySummaryMetrics.commissionDeltaPercent >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                          {monthlySummaryMetrics.commissionDeltaPercent >= 0 ? '+' : ''}{monthlySummaryMetrics.commissionDeltaPercent.toFixed(1)}%
+                        </div>
+                        <div className="text-[9px] text-stone-500 mt-1">
+                          {monthlySummaryMetrics.isLiveMonth ? 'Projeção atual' : 'Fechamento'} vs. {formatCommissionMonth(monthlySummaryMetrics.previousMonth)}
+                        </div>
+                      </div>
+                    )}
+                    {monthlySummaryMetrics.clinicDeltaPercent !== null && (
+                      <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+                        <div className="text-[9px] uppercase tracking-wider text-stone-400 font-bold">Clínica</div>
+                        <div className={`text-xl font-black mt-1 ${monthlySummaryMetrics.clinicDeltaPercent >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                          {monthlySummaryMetrics.clinicDeltaPercent >= 0 ? '+' : ''}{monthlySummaryMetrics.clinicDeltaPercent.toFixed(1)}%
+                        </div>
+                        <div className="text-[9px] text-stone-500 mt-1">
+                          {monthlySummaryMetrics.isLiveMonth ? 'Projeção atual' : 'Fechamento'} vs. {formatCommissionMonth(monthlySummaryMetrics.previousMonth)}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('comissoes')}
+                  className="px-4 py-2.5 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-[10px] font-extrabold text-pink-700"
+                >
+                  Ver Projeção de Comissões
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('financas')}
+                  className="px-4 py-2.5 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-[10px] font-extrabold text-stone-700"
+                >
+                  Ver Finanças & Gastos
+                </button>
+              </div>
+            </div>
+          )}
+
           {activeTab === 'comissoes' && (
             <div className="max-w-6xl mx-auto space-y-6">
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -12192,6 +12512,102 @@ export default function VetWorkspaceBeatrizV28() {
                     CNPJ 2,5% projetado: {commissionMetrics.hasCnpjSales ? formatCommissionCurrency(commissionMetrics.projectedCnpjCommission) : '—'}
                   </span>
                 </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-white via-emerald-50/30 to-sky-50/40 border border-emerald-100 rounded-3xl p-5 md:p-6 shadow-xs space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-600">Cálculo ao contrário</div>
+                    <h3 className="text-base font-black text-emerald-950 mt-1">Quanto preciso vender?</h3>
+                    <p className="text-[10px] text-stone-400 mt-1 max-w-2xl">
+                      Digite quanto ela quer fechar de comissão. O cálculo desconta a comissão já gerada e mostra a venda adicional necessária.
+                    </p>
+                  </div>
+
+                  <label className="w-full lg:w-64 space-y-1">
+                    <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Meta de comissão do mês</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={commissionProjection.desiredCommission}
+                      onChange={(e) => {
+                        lastLocalMutationRef.current = Date.now()
+                        setCommissionProjection(prev => ({ ...prev, desiredCommission: e.target.value }))
+                      }}
+                      placeholder="Ex.: 1500"
+                      className="w-full bg-white border border-emerald-200 rounded-xl px-3.5 py-3 text-sm font-bold text-emerald-950 focus:outline-none focus:border-emerald-400"
+                    />
+                  </label>
+                </div>
+
+                {commissionMetrics.desiredCommissionTarget > 0 ? (
+                  commissionMetrics.desiredCommissionRemaining <= 0 ? (
+                    <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
+                      <div className="text-sm font-black text-emerald-800">✓ Meta de comissão já atingida.</div>
+                      <div className="text-[10px] text-emerald-700 mt-1">
+                        Comissão gerada: {formatCommissionCurrency(commissionMetrics.guaranteedTotal)} • meta: {formatCommissionCurrency(commissionMetrics.desiredCommissionTarget)}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap gap-2 text-[9px]">
+                        <span className="rounded-full bg-pink-50 border border-pink-100 px-3 py-1.5 font-bold text-pink-700">
+                          Já gerou {formatCommissionCurrency(commissionMetrics.guaranteedTotal)}
+                        </span>
+                        <span className="rounded-full bg-amber-50 border border-amber-100 px-3 py-1.5 font-bold text-amber-700">
+                          Falta {formatCommissionCurrency(commissionMetrics.desiredCommissionRemaining)} de comissão
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                        {[
+                          { title: 'Mais CPF', subtitle: '70% da comissão restante via CPF', plan: commissionMetrics.reverseMoreCpf, tone: 'emerald' },
+                          { title: 'Equilibrado', subtitle: '50% CPF • 50% CNPJ', plan: commissionMetrics.reverseBalanced, tone: 'sky' },
+                          { title: 'Mais CNPJ', subtitle: '70% da comissão restante via CNPJ', plan: commissionMetrics.reverseMoreCnpj, tone: 'amber' },
+                        ].map(option => (
+                          <div
+                            key={option.title}
+                            className={`rounded-2xl border p-4 ${
+                              option.tone === 'emerald'
+                                ? 'bg-emerald-50/60 border-emerald-100'
+                                : option.tone === 'sky'
+                                  ? 'bg-sky-50/60 border-sky-100'
+                                  : 'bg-amber-50/60 border-amber-100'
+                            }`}
+                          >
+                            <div className="text-[10px] font-black text-stone-800">{option.title}</div>
+                            <div className="text-[9px] text-stone-400 mt-0.5">{option.subtitle}</div>
+
+                            <div className="mt-3 space-y-1.5 text-[10px] text-stone-600">
+                              <div className="flex justify-between gap-2">
+                                <span>Venda CPF adicional</span>
+                                <strong className="text-emerald-700">{formatCommissionCurrency(option.plan.cpfSalesNeeded)}</strong>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span>Venda CNPJ adicional</span>
+                                <strong className="text-amber-700">{formatCommissionCurrency(option.plan.cnpjSalesNeeded)}</strong>
+                              </div>
+                              <div className="flex justify-between gap-2 pt-1.5 border-t border-black/5">
+                                <span className="font-bold">Venda adicional total</span>
+                                <strong className="text-pink-950">{formatCommissionCurrency(option.plan.totalSalesNeeded)}</strong>
+                              </div>
+                            </div>
+
+                            {commissionMetrics.remainingDays > 0 && (
+                              <div className="mt-3 rounded-xl bg-white/80 border border-black/5 px-3 py-2 text-[9px] text-stone-500">
+                                Média adicional: <strong className="text-stone-700">{formatCommissionCurrency(option.plan.dailySalesNeeded)}/dia</strong> nos {commissionMetrics.remainingDays} dias restantes.
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/20 p-4 text-[10px] text-stone-500">
+                    Digite uma meta de comissão para ver quanto ainda precisaria vender em CPF e CNPJ.
+                  </div>
+                )}
               </div>
 
               <div className="bg-white border border-pink-100 rounded-3xl p-5 md:p-6 shadow-xs">
