@@ -4080,7 +4080,7 @@ export default function VetWorkspaceBeatrizV28() {
     setIsMounted(true)
   }, [])
 
-  const [activeTab, setActiveTab] = useState<'painel' | 'estudos' | 'pacientes' | 'calculadora' | 'bsa' | 'ia' | 'condolencias' | 'tarefas' | 'calendario' | 'financas' | 'comissoes' | 'clinicaprojecao' | 'wishlist' | 'clinicas' | 'especialistas' | 'pessoal' | 'labref' | 'protocolos' | 'nadir' | 'extravasamento' | 'ajustes' | 'funcaorganica' | 'toxicidadevcog' | 'interacoesonco' | 'posquimio' | 'histologia' | 'nutricaoenergia' | 'nutricaoecc' | 'nutricaotoxicos' | 'nutricaodieta' | 'receitas'>('painel')
+  const [activeTab, setActiveTab] = useState<'painel' | 'estudos' | 'pacientes' | 'calculadora' | 'bsa' | 'ia' | 'condolencias' | 'tarefas' | 'calendario' | 'financas' | 'comissoes' | 'clinicaprojecao' | 'wishlist' | 'especialistas' | 'pessoal' | 'labref' | 'protocolos' | 'nadir' | 'extravasamento' | 'ajustes' | 'funcaorganica' | 'toxicidadevcog' | 'interacoesonco' | 'posquimio' | 'histologia' | 'nutricaoenergia' | 'nutricaoecc' | 'nutricaotoxicos' | 'nutricaodieta' | 'receitas'>('painel')
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isPersonalSidebarOpen, setIsPersonalSidebarOpen] = useState(true)
   const [saveStatus, setSaveStatus] = useState('Sincronizado')
@@ -9020,9 +9020,6 @@ export default function VetWorkspaceBeatrizV28() {
           </div>
 
           <div className="pt-2 border-t border-pink-100/60 mt-2 space-y-1">
-            <button onClick={() => setActiveTab('clinicas')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'clinicas' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
-              <Stethoscope className="w-4 h-4" /> Clínicas & Plantões 🏥
-            </button>
             <button onClick={() => setActiveTab('especialistas')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'especialistas' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
               <Stethoscope className="w-4 h-4 text-pink-500" /> Consultas com Especialistas 🩺
             </button>
@@ -9147,7 +9144,7 @@ export default function VetWorkspaceBeatrizV28() {
             <CalendarIcon className="w-4 h-4" /> Calendário & Metas
           </button>
           <button onClick={() => setActiveTab('financas')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'financas' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
-            <DollarSign className="w-4 h-4" /> Finanças & Gráficos
+            <DollarSign className="w-4 h-4" /> Finanças & Gastos
           </button>
           <button onClick={() => setActiveTab('comissoes')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'comissoes' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
             <Activity className="w-4 h-4" /> Projeção de Comissões
@@ -9466,350 +9463,6 @@ export default function VetWorkspaceBeatrizV28() {
                     ))}
                   </div>
                 )}
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'clinicas' && (
-            <div className="max-w-4xl mx-auto space-y-6">
-              <div className="bg-white/95 backdrop-blur-md border border-pink-100 p-8 rounded-3xl shadow-sm space-y-6">
-                <div className="flex items-center gap-3 border-b border-pink-100 pb-4">
-                  <div className="w-12 h-12 rounded-2xl bg-pink-500 text-white flex items-center justify-center shadow-sm"><Stethoscope className="w-6 h-6" /></div>
-                  <div>
-                    <h2 className="text-base font-extrabold text-pink-950">Vínculo Principal & Plantões Extras</h2>
-                    <p className="text-xs text-pink-500 font-medium">Salário fixo da Pop Caminho de Areia, comissões e plantões extras em outras clínicas</p>
-                  </div>
-                </div>
-
-                <div className="bg-emerald-50/60 border border-emerald-200 p-5 rounded-3xl shadow-xs space-y-4">
-                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                    <div>
-                      <div className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-600">⭐ Clínica principal / vínculo fixo</div>
-                      <h3 className="text-lg font-extrabold text-pink-950 mt-1">{primaryClinicName}</h3>
-                      <p className="text-[10px] text-stone-500 mt-1">Salário fixo de {maskValue(PRIMARY_SALARY_AMOUNT)} por mês a partir de novembro de 2026.</p>
-                    </div>
-                    <div className="bg-white border border-emerald-200 rounded-2xl p-4 min-w-[235px]">
-                      <div className="text-[9px] uppercase font-bold text-stone-400">Salário do mês atual</div>
-                      <div className="text-xl font-extrabold text-pink-950 mt-1">{maskValue(PRIMARY_SALARY_AMOUNT)}</div>
-                      {currentFinanceMonthKey < PRIMARY_SALARY_START_MONTH ? (
-                        <div className="text-[10px] font-bold text-violet-700 mt-2">Inicia em novembro/2026</div>
-                      ) : fixedSalaryReceipts[currentFinanceMonthKey] ? (
-                        <div className="space-y-1.5 mt-2">
-                          <div className="text-[10px] font-extrabold text-emerald-700">✓ Recebido em {formatLocalDate(fixedSalaryReceipts[currentFinanceMonthKey])}</div>
-                          <button type="button" onClick={() => handleToggleFixedSalaryReceipt(currentFinanceMonthKey)} className="text-[9px] font-bold text-stone-500 hover:text-rose-600">Desfazer recebimento</button>
-                        </div>
-                      ) : (
-                        <button type="button" onClick={() => handleToggleFixedSalaryReceipt(currentFinanceMonthKey)} className="mt-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-[10px] font-extrabold">✓ Marcar salário como recebido</button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <div className="bg-white border border-emerald-100 rounded-xl p-3"><div className="text-[9px] font-bold uppercase text-stone-400">Salário recebido no mês</div><div className="text-base font-extrabold text-emerald-800 mt-1">{maskValue(currentFixedSalaryReceived)}</div></div>
-                    <div className="bg-white border border-emerald-100 rounded-xl p-3"><div className="text-[9px] font-bold uppercase text-stone-400">Comissões recebidas</div><div className="text-base font-extrabold text-emerald-800 mt-1">{maskValue(currentPrimaryCommissionIncome)}</div></div>
-                    <div className="bg-white border border-emerald-100 rounded-xl p-3"><div className="text-[9px] font-bold uppercase text-stone-400">Total recebido da Pop</div><div className="text-base font-extrabold text-pink-950 mt-1">{maskValue(currentFixedSalaryReceived + currentPrimaryCommissionIncome)}</div></div>
-                  </div>
-
-                  <form onSubmit={handleAddPrimaryCommission} className="bg-white/80 border border-emerald-100 rounded-2xl p-4 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div><div className="text-xs font-extrabold text-pink-950">💸 Registrar comissão da Pop</div><div className="text-[9px] text-stone-400 mt-0.5">Entra no Financeiro somente quando estiver recebida.</div></div>
-                      <div className="text-[9px] font-bold text-amber-700">A receber: {maskValue(totalPendingPrimaryCommissions)}</div>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                      <input type="text" inputMode="decimal" value={primaryCommissionAmount} onChange={(e) => setPrimaryCommissionAmount(e.target.value)} placeholder="Valor: 350,00" className="bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none" required />
-                      <input type="date" value={primaryCommissionDate} onChange={(e) => setPrimaryCommissionDate(e.target.value)} className="bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none" required />
-                      <select value={primaryCommissionStatus} onChange={(e) => setPrimaryCommissionStatus(e.target.value as 'Pago' | 'Pendente')} className="bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none"><option value="Pendente">Pendente</option><option value="Pago">Recebida</option></select>
-                      <button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-3 py-2.5 text-[10px] font-extrabold">+ Registrar comissão</button>
-                    </div>
-                    <input type="text" value={primaryCommissionNotes} onChange={(e) => setPrimaryCommissionNotes(e.target.value)} placeholder="Observação opcional: procedimento, fechamento, referência..." className="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none" />
-
-                    {primaryClinicCommissions.length > 0 && (
-                      <div className="space-y-2 max-h-48 overflow-y-auto">
-                        {primaryClinicCommissions.slice(0, 12).map(item => (
-                          <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-emerald-50/50 border border-emerald-100 rounded-xl p-2.5">
-                            <div><div className="text-[10px] font-extrabold text-pink-950">{formatLocalDate(item.date)} • {maskValue(Number(item.amount) || 0)}</div>{item.notes && <div className="text-[9px] text-stone-500 mt-0.5">{item.notes}</div>}</div>
-                            <div className="flex items-center gap-1.5">
-                              <button type="button" onClick={() => handleTogglePrimaryCommissionStatus(item.id)} className={`px-2.5 py-1.5 rounded-lg border text-[9px] font-extrabold ${item.status === 'Pago' ? 'bg-emerald-100 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>{item.status === 'Pago' ? '✓ Recebida' : '○ Pendente'}</button>
-                              <button type="button" onClick={() => { lastLocalMutationRef.current = Date.now(); setPrimaryClinicCommissions(prev => prev.filter(c => c.id !== item.id)) }} className="p-1.5 text-stone-400 hover:text-red-500" title="Excluir comissão"><Trash2 className="w-3.5 h-3.5" /></button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </form>
-                </div>
-
-                <div className="bg-pink-50/60 border border-pink-200 p-5 rounded-2xl space-y-3">
-                  <h3 className="text-xs font-bold text-pink-950 uppercase tracking-wider">Configurar Nomes e Diárias Padrão das Clínicas</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {clinics.map(c => {
-                      const isEditing = editingClinicId === c.id
-                      return (
-                        <div key={c.id} className="bg-white border border-pink-200 p-3.5 rounded-xl flex items-center justify-between shadow-2xs text-xs">
-                          {isEditing ? (
-                            <div className="flex items-center gap-2 flex-1">
-                              <input 
-                                type="text" 
-                                value={editClinicNameInput} 
-                                onChange={(e) => setEditClinicNameInput(e.target.value)} 
-                                className="bg-pink-50 border border-pink-200 rounded-lg px-2.5 py-1 text-xs text-pink-950 font-bold flex-1"
-                                placeholder="Nome real da clínica"
-                              />
-                              <input 
-                                type="number" 
-                                value={editClinicRateInput} 
-                                onChange={(e) => setEditClinicRateInput(e.target.value)} 
-                                className="bg-pink-50 border border-pink-200 rounded-lg px-2 py-1 text-xs text-pink-950 w-20"
-                                placeholder="Diária R$"
-                              />
-                              <button 
-                                onClick={() => {
-                                  const rateVal = parseFloat(editClinicRateInput)
-                                  if (editClinicNameInput.trim() && !isNaN(rateVal)) {
-                                    lastLocalMutationRef.current = Date.now()
-                                    setClinics(clinics.map(item => item.id === c.id ? { ...item, name: editClinicNameInput.trim(), defaultRate: rateVal } : item))
-                                    setEditingClinicId(null)
-                                  }
-                                }} 
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded-lg font-bold"
-                              >
-                                Salvar
-                              </button>
-                            </div>
-                          ) : (
-                            <>
-                              <div>
-                                <span className="font-extrabold text-pink-950 text-sm">🏥 {c.name}</span>
-                                <div className="text-[10px] text-stone-500">Diária Padrão: {maskValue(c.defaultRate)}</div>
-                              </div>
-                              <button 
-                                onClick={() => {
-                                  setEditingClinicId(c.id)
-                                  setEditClinicNameInput(c.name)
-                                  setEditClinicRateInput(c.defaultRate.toString())
-                                }}
-                                className="bg-pink-50 hover:bg-pink-100 text-pink-700 px-3 py-1.5 rounded-lg font-bold border border-pink-200 flex items-center gap-1 cursor-pointer"
-                              >
-                                <Edit3 className="w-3 h-3" /> Renomear
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-                  <div className="space-y-4">
-                    <h3 className="text-xs font-bold text-pink-900 uppercase tracking-wider">🌙 Registrar plantão extra em outra clínica</h3>
-                     
-                    <input type="file" ref={shiftPhotoInputRef} onChange={handleShiftPhotoUpload} className="hidden" accept=".png,.jpg,.jpeg" />
-
-                    <div className="bg-pink-50/60 border border-pink-200 p-4 rounded-2xl space-y-3">
-                      <span className="text-xs font-extrabold text-pink-950 flex items-center gap-1.5">
-                        <Camera className="w-4 h-4 text-pink-500" /> Foto do fechamento para conferência manual
-                      </span>
-                      <button 
-                        type="button" 
-                        onClick={() => shiftPhotoInputRef.current?.click()}
-                        disabled={isShiftAiLoading}
-                        className="w-full bg-white hover:bg-pink-100 text-pink-800 border border-pink-300 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-                      >
-                        {isShiftAiLoading ? <Sparkles className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4 text-pink-500" />}
-                        '📸 Selecionar Foto/Print do Fechamento'
-                      </button>
-                    </div>
-
-                    <form onSubmit={handleAddShift} className="space-y-3">
-                      <div>
-                        <label className="text-xs font-bold text-stone-700 block mb-1">Clínica</label>
-                        <select 
-                          value={selectedShiftClinicId} 
-                          onChange={(e) => {
-                            setSelectedShiftClinicId(e.target.value)
-                            const found = clinics.find(c => c.id === e.target.value)
-                            if (found && shiftBaseRate.trim() === '') {
-                              setShiftBaseRate(found.defaultRate.toString())
-                            }
-                          }} 
-                          className="w-full bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2.5 text-xs text-pink-950 focus:outline-none font-medium"
-                        >
-                          {clinics.map(c => (
-                            <option key={c.id} value={c.id} disabled={primaryClinic?.id === c.id}>
-                              🏥 {c.name} (Base: R$ {c.defaultRate}){primaryClinic?.id === c.id ? ' — clínica principal' : ''}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-stone-700 block mb-1">{shiftStatus === 'Pago' ? 'Data do recebimento' : 'Data do lançamento / previsão'}</label>
-                        <input type="date" value={shiftDate} onChange={(e) => setShiftDate(e.target.value)} className="w-full bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2 text-xs text-pink-950 focus:outline-none font-medium" required />
-                        <p className="text-[10px] text-stone-400 mt-1">{shiftStatus === 'Pago' ? 'Como está Pago, esta data entra no caixa financeiro.' : 'Enquanto estiver Pendente, este valor fica apenas em “A receber” e não entra na renda.'}</p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <label className="text-xs font-bold text-stone-700">Valor da diária (R$) <span className="font-normal text-stone-400">— opcional</span></label>
-                            {shiftBaseRate !== '' && (
-                              <button type="button" onClick={() => setShiftBaseRate('')} className="text-[9px] font-bold text-pink-600 hover:underline">Sem diária</button>
-                            )}
-                          </div>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            placeholder="Deixe vazio se não houver diária"
-                            value={shiftBaseRate}
-                            onChange={(e) => setShiftBaseRate(e.target.value)}
-                            className="w-full bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2 text-xs text-pink-950 focus:outline-none font-medium"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-stone-700 block mb-1">Comissão (R$) <span className="font-normal text-stone-400">— opcional</span></label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            placeholder="Deixe vazio se não houver comissão"
-                            value={shiftCommission}
-                            onChange={(e) => setShiftCommission(e.target.value)}
-                            className="w-full bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2 text-xs text-pink-950 focus:outline-none font-medium"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 text-[10px] text-emerald-900 leading-relaxed">
-                        <strong>Os valores são independentes:</strong> pode salvar somente a diária, somente a comissão ou os dois juntos. Pelo menos um dos dois precisa ter valor.
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="text-xs font-bold text-stone-700 block mb-1">Tipo do lançamento</label>
-                          <div className="h-[34px] flex items-center px-3.5 rounded-xl bg-stone-50 border border-stone-200 text-[10px] font-bold text-stone-600">
-                            {shiftBaseRate.trim() !== '' && Number(shiftBaseRate) > 0 && shiftCommission.trim() !== '' && Number(shiftCommission) > 0
-                              ? 'Diária + comissão'
-                              : shiftBaseRate.trim() !== '' && Number(shiftBaseRate) > 0
-                                ? 'Somente diária'
-                                : shiftCommission.trim() !== '' && Number(shiftCommission) > 0
-                                  ? 'Somente comissão'
-                                  : 'Informe um dos valores'}
-                          </div>
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-stone-700 block mb-1">Status Repasse</label>
-                          <select value={shiftStatus} onChange={(e) => setShiftStatus(e.target.value as any)} className="w-full bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2 text-xs text-pink-950 focus:outline-none font-medium">
-                            <option value="Pendente">Pendente</option>
-                            <option value="Pago">Pago</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-stone-700 block mb-1">Detalhes / referência <span className="font-normal text-stone-400">— opcional</span></label>
-                        <input
-                          type="text"
-                          placeholder="Ex.: comissão referente a agosto / 2 cirurgias..."
-                          value={shiftDetails}
-                          onChange={(e) => setShiftDetails(e.target.value)}
-                          className="w-full bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2 text-xs text-pink-950 focus:outline-none font-medium"
-                        />
-                      </div>
-
-                      <button type="submit" className="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-xl text-xs font-bold transition shadow-md flex items-center justify-center gap-1.5 cursor-pointer">
-                        <Plus className="w-4 h-4" /> Salvar plantão extra
-                      </button>
-                    </form>
-                  </div>
-
-                  <div className="space-y-4">
-                    <h3 className="text-xs font-bold text-pink-900 uppercase tracking-wider">Consolidado Geral das Clínicas</h3>
-                    <div className="bg-pink-50 border border-pink-200 p-5 rounded-2xl space-y-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-                          <div className="text-[9px] font-bold text-emerald-700 uppercase">Recebido</div>
-                          <div className="text-lg font-extrabold text-emerald-800 mt-0.5">{maskValue(totalShiftsPaidAmount)}</div>
-                          <div className="text-[9px] text-emerald-600 mt-1">Somente lançamentos marcados como Pago</div>
-                        </div>
-                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-                          <div className="text-[9px] font-bold text-amber-700 uppercase">A receber</div>
-                          <div className="text-lg font-extrabold text-amber-800 mt-0.5">{maskValue(totalShiftsPendingAmount)}</div>
-                          <div className="text-[9px] text-amber-600 mt-1">Ainda não entra como renda</div>
-                        </div>
-                        <div className="bg-white border border-pink-200 rounded-xl p-3">
-                          <div className="text-[9px] font-bold text-stone-500 uppercase">Total lançado</div>
-                          <div className="text-lg font-extrabold text-pink-950 mt-0.5">{maskValue(totalShiftsAmount)}</div>
-                          <div className="text-[9px] text-stone-400 mt-1">Pago + pendente</div>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="bg-white border border-pink-100 rounded-xl p-2.5">
-                          <div className="text-[9px] font-bold text-stone-400 uppercase">Diárias lançadas</div>
-                          <div className="text-sm font-extrabold text-pink-950 mt-0.5">{maskValue(totalShiftDailyAmount)}</div>
-                        </div>
-                        <div className="bg-white border border-pink-100 rounded-xl p-2.5">
-                          <div className="text-[9px] font-bold text-stone-400 uppercase">Comissões lançadas</div>
-                          <div className="text-sm font-extrabold text-pink-950 mt-0.5">{maskValue(totalShiftCommissionAmount)}</div>
-                        </div>
-                      </div>
-
-                      <div className="pt-3 border-t border-pink-200/60 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-pink-950">Extrato de Plantões e Comissões</span>
-                          <span className="text-[9px] text-stone-400">Clique no status para alterar</span>
-                        </div>
-                        <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
-                          {shifts.length === 0 ? (
-                            <p className="text-xs text-stone-400 text-center py-6">Nenhum lançamento registrado ainda.</p>
-                          ) : (
-                            shifts.map(s => {
-                              const clinicObj = clinics.find(c => c.id === s.clinicId)
-                              return (
-                                <div key={s.id} className="bg-white border border-pink-200 p-3 rounded-xl text-xs shadow-2xs">
-                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                    <div className="min-w-0">
-                                      <div className="font-extrabold text-pink-950">{clinicObj?.name || 'Clínica'}</div>
-                                      <div className="text-[10px] text-stone-500 mt-0.5">
-                                        Lançado/previsão: {formatLocalDate(s.date)}
-                                        {s.status === 'Pago' && <span className="text-emerald-700 font-bold"> • Recebido: {formatLocalDate(s.paidDate || s.date)}</span>}
-                                      </div>
-                                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-stone-600 mt-1">
-                                        {(Number(s.baseRate) || 0) > 0 && <span>Diária: <strong>{maskValue(Number(s.baseRate) || 0)}</strong></span>}
-                                        {(Number(s.commission) || 0) > 0 && <span>Comissão: <strong>{maskValue(Number(s.commission) || 0)}</strong></span>}
-                                        <span>Total: <strong>{maskValue(getShiftValue(s))}</strong></span>
-                                      </div>
-                                      {s.details && <div className="text-[10px] text-stone-400 mt-1">{s.details}</div>}
-                                    </div>
-                                    <div className="flex items-center gap-2 shrink-0">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleToggleShiftStatus(s.id)}
-                                        className={`text-[10px] font-extrabold px-3 py-1.5 rounded-xl border transition ${
-                                          s.status === 'Pago'
-                                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                                            : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-                                        }`}
-                                        title={s.status === 'Pago' ? 'Marcar novamente como pendente' : 'Confirmar que este valor foi recebido'}
-                                      >
-                                        {s.status === 'Pago' ? '✓ Pago' : '○ Pendente'} ↔
-                                      </button>
-                                      <button onClick={() => { lastLocalMutationRef.current = Date.now(); setShifts(shifts.filter(item => item.id !== s.id)); }} className="text-stone-400 hover:text-red-500">
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              )
-                            })
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           )}
@@ -13204,8 +12857,10 @@ export default function VetWorkspaceBeatrizV28() {
             <div className="max-w-4xl mx-auto space-y-6">
               <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-pink-950">Financeiro da Beatriz</h2>
-                  <p className="text-xs text-stone-400 mt-1">Visão simples do que entrou, do que falta receber e do que saiu • {financeMonthLabel}</p>
+                  <h2 className="text-xl font-extrabold text-pink-950">Finanças da Beatriz</h2>
+                  <p className="text-xs text-stone-400 mt-1">
+                    Cofrinho, reserva especial e gastos pessoais • {financeMonthLabel}
+                  </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -13240,406 +12895,55 @@ export default function VetWorkspaceBeatrizV28() {
                       onClick={() => setFinanceMonth(currentFinanceMonthKey)}
                       className="bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 px-3 py-2 rounded-xl text-[10px] font-bold"
                     >
-                      Voltar ao mês atual
+                      Mês atual
                     </button>
                   )}
 
                   <button
                     type="button"
                     onClick={() => setShowValues(!showValues)}
-                    className="flex items-center gap-2 bg-white hover:bg-pink-100 text-pink-800 px-4 py-2 rounded-xl text-xs font-bold transition border border-pink-200 cursor-pointer shadow-2xs w-fit"
-                    title={showValues ? "Ocultar valores financeiros" : "Mostrar valores financeiros"}
+                    className="flex items-center gap-2 bg-white hover:bg-pink-100 text-pink-800 px-3 py-2 rounded-xl text-[10px] font-bold transition border border-pink-200 shadow-2xs"
+                    title={showValues ? 'Ocultar valores financeiros' : 'Mostrar valores financeiros'}
                   >
                     {showValues ? <EyeOff className="w-4 h-4 text-pink-600" /> : <Eye className="w-4 h-4 text-pink-600" />}
-                    <span>{showValues ? 'Ocultar Valores' : 'Mostrar Valores'}</span>
+                    {showValues ? 'Ocultar' : 'Mostrar'}
                   </button>
                 </div>
               </div>
 
-              <div className={`rounded-3xl border p-5 shadow-xs ${
-                financeSelectedMonth < PRIMARY_SALARY_START_MONTH
-                  ? 'bg-violet-50/70 border-violet-200'
-                  : 'bg-emerald-50/60 border-emerald-200'
-              }`}>
-                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                  <div>
-                    <div className="text-[10px] font-extrabold uppercase tracking-widest text-pink-600">
-                      ⭐ Rotina principal
-                    </div>
-                    <h3 className="text-base font-extrabold text-pink-950 mt-1">{primaryClinicName}</h3>
-                    {financeSelectedMonth < PRIMARY_SALARY_START_MONTH ? (
-                      <div className="mt-2 space-y-1">
-                        <p className="text-xs font-bold text-violet-900">
-                          O novo modelo começa em novembro de 2026.
-                        </p>
-                        <p className="text-[10px] text-violet-700">
-                          Até outubro, o histórico antigo continua funcionando normalmente. Você não precisa lançar o salário da Pop agora.
-                        </p>
-                      </div>
-                    ) : financeSelectedMonth > currentFinanceMonthKey ? (
-                      <div className="mt-2 space-y-1">
-                        <p className="text-xs font-bold text-emerald-900">
-                          Salário programado: {maskValue(PRIMARY_SALARY_AMOUNT)}
-                        </p>
-                        <p className="text-[10px] text-emerald-700">
-                          Este mês ainda é futuro. Quando chegar, o salário aparecerá automaticamente como valor a receber.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="mt-2 space-y-1">
-                        <p className="text-xs font-bold text-emerald-900">
-                          Salário fixo mensal: {maskValue(PRIMARY_SALARY_AMOUNT)}
-                        </p>
-                        <p className="text-[10px] text-emerald-700">
-                          O salário só entra no caixa quando você confirmar que realmente recebeu.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="w-full lg:w-auto lg:min-w-[265px] bg-white border border-white/80 rounded-2xl p-4 shadow-2xs">
-                    <div className="text-[9px] uppercase font-bold text-stone-400">Salário da Pop • {financeMonthLabel}</div>
-                    <div className="text-2xl font-extrabold text-pink-950 mt-1">
-                      {financeSelectedMonth >= PRIMARY_SALARY_START_MONTH ? maskValue(PRIMARY_SALARY_AMOUNT) : '—'}
-                    </div>
-
-                    {financeSelectedMonth < PRIMARY_SALARY_START_MONTH ? (
-                      <div className="text-[10px] font-bold text-violet-700 mt-2">Começa em novembro/2026</div>
-                    ) : financeSelectedMonth > currentFinanceMonthKey ? (
-                      <div className="text-[10px] font-bold text-sky-700 mt-2">Programado para este mês</div>
-                    ) : salaryReceiptForSelectedMonth ? (
-                      <div className="mt-2 space-y-1">
-                        <div className="text-[10px] font-extrabold text-emerald-700">
-                          ✓ Recebido em {formatLocalDate(salaryReceiptForSelectedMonth)}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleFixedSalaryReceipt(financeSelectedMonth)}
-                          className="text-[9px] font-bold text-stone-400 hover:text-rose-600"
-                        >
-                          Desfazer confirmação
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleToggleFixedSalaryReceipt(financeSelectedMonth)}
-                        className="mt-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-[10px] font-extrabold"
-                      >
-                        ✓ Marcar salário como recebido
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-4">
-                  <div className="bg-white/90 rounded-xl p-3 border border-emerald-100">
-                    <div className="text-[9px] uppercase font-bold text-stone-400">Salário recebido</div>
-                    <div className="text-base font-extrabold text-emerald-800 mt-1">{maskValue(totalFixedSalaryReceivedThisMonth)}</div>
-                  </div>
-                  <div className="bg-white/90 rounded-xl p-3 border border-emerald-100">
-                    <div className="text-[9px] uppercase font-bold text-stone-400">Comissões Pop</div>
-                    <div className="text-base font-extrabold text-emerald-800 mt-1">{maskValue(totalPaidPrimaryCommissionsThisMonth)}</div>
-                  </div>
-                  <div className="bg-white/90 rounded-xl p-3 border border-amber-100">
-                    <div className="text-[9px] uppercase font-bold text-stone-400">A receber</div>
-                    <div className="text-base font-extrabold text-amber-800 mt-1">{maskValue(totalReceivablesForFinance)}</div>
-                  </div>
-                  <div className="bg-white/90 rounded-xl p-3 border border-sky-100">
-                    <div className="text-[9px] uppercase font-bold text-stone-400">Saldo disponível</div>
-                    <div className={`text-base font-extrabold mt-1 ${saldoRestante >= 0 ? 'text-sky-800' : 'text-rose-700'}`}>{maskValue(saldoRestante)}</div>
-                  </div>
-                </div>
-
-                <form onSubmit={handleAddPrimaryCommission} className="mt-4 bg-white/90 border border-emerald-100 rounded-2xl p-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                    <div>
-                      <div className="text-xs font-extrabold text-pink-950">💸 Comissão da Pop</div>
-                      <div className="text-[9px] text-stone-400 mt-0.5">Pode lançar aqui mesmo sem ir para a aba de clínicas.</div>
-                    </div>
-                    <span className="text-[9px] font-bold text-amber-700">
-                      Pendentes: {maskValue(totalPendingPrimaryCommissions)}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={primaryCommissionAmount}
-                      onChange={(e) => setPrimaryCommissionAmount(e.target.value)}
-                      placeholder="Valor da comissão"
-                      className="bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none"
-                      required
-                    />
-                    <input
-                      type="date"
-                      value={primaryCommissionDate}
-                      onChange={(e) => setPrimaryCommissionDate(e.target.value)}
-                      className="bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none"
-                      required
-                    />
-                    <select
-                      value={primaryCommissionStatus}
-                      onChange={(e) => setPrimaryCommissionStatus(e.target.value as 'Pago' | 'Pendente')}
-                      className="bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none"
-                    >
-                      <option value="Pendente">Ainda vou receber</option>
-                      <option value="Pago">Já recebi</option>
-                    </select>
-                    <input
-                      type="text"
-                      value={primaryCommissionNotes}
-                      onChange={(e) => setPrimaryCommissionNotes(e.target.value)}
-                      placeholder="Observação opcional"
-                      className="bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-3 py-2.5 text-[10px] font-extrabold"
-                    >
-                      + Registrar comissão
-                    </button>
-                  </div>
-                </form>
-
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('clinicas')}
-                    className="bg-white hover:bg-pink-50 border border-pink-200 text-pink-700 px-3 py-2 rounded-xl text-[10px] font-bold"
-                  >
-                    🌙 Registrar plantão extra
-                  </button>
-                  <span className="text-[9px] text-stone-400 self-center">
-                    Plantões extras continuam separados e podem ter diária + comissão.
-                  </span>
-                </div>
-              </div>
-
-              <details className="bg-white/70 border border-stone-200 rounded-2xl overflow-hidden">
-                <summary className="cursor-pointer select-none px-5 py-4 flex items-center justify-between gap-3 hover:bg-stone-50">
-                  <div>
-                    <div className="text-xs font-extrabold text-stone-700">⚙️ Ajustes manuais e rendas antigas</div>
-                    <div className="text-[9px] text-stone-400 mt-0.5">Use só quando precisar manter/corrigir lançamentos do modelo antigo.</div>
-                  </div>
-                  <span className="text-[9px] font-bold text-stone-400">Abrir opções</span>
-                </summary>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 pt-0">
-                  <div className="bg-white/95 backdrop-blur-md border border-pink-100 p-5 rounded-2xl shadow-xs space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-xs font-bold text-pink-900 uppercase tracking-wider">Ajuste manual / outra renda fixa</h3>
-                      <p className="text-[10px] text-stone-400 mt-1">Campo legado para correções ou valores antigos. Não use para o salário da Pop.</p>
-                    </div>
-                    {!isEditingIncome && (
-                      <button
-                        type="button"
-                        onClick={() => { setIsEditingIncome(true); setTempIncomeInput(selectedBaseIncome.toString()) }}
-                        className="text-[10px] font-bold text-pink-600 bg-pink-50 px-2.5 py-1 rounded-lg border border-pink-200"
-                      >
-                        ✏️ Editar
-                      </button>
-                    )}
-                  </div>
-
-                  {isEditingIncome ? (
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={tempIncomeInput}
-                        onChange={(e) => setTempIncomeInput(e.target.value)}
-                        className="w-full bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2.5 text-xs text-pink-950 focus:outline-none font-medium"
-                        placeholder="Ex.: 3.500,00"
-                      />
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const val = parseCurrencyInput(tempIncomeInput)
-                            if (Number.isFinite(val) && val >= 0) {
-                              lastLocalMutationRef.current = Date.now()
-                              setMonthlyIncomeByMonth(prev => ({ ...prev, [financeSelectedMonth]: val }))
-                              if (financeSelectedMonth === currentFinanceMonthKey) setMonthlyIncome(val)
-                              setIsEditingIncome(false)
-                            }
-                          }}
-                          className="flex-1 bg-pink-500 hover:bg-pink-600 text-white px-3 py-2 rounded-xl text-xs font-bold"
-                        >
-                          Salvar
-                        </button>
-                        <button type="button" onClick={() => setIsEditingIncome(false)} className="px-3 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-600">
-                          Cancelar
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="text-2xl font-extrabold text-emerald-600">{maskValue(selectedBaseIncome)}</div>
-
-                      <div className="pt-3 border-t border-pink-100">
-                        <div className="text-[10px] font-extrabold text-stone-600 mb-1.5">Somar ajuste manual</div>
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={baseIncomeAddInput}
-                            onChange={(e) => setBaseIncomeAddInput(e.target.value)}
-                            placeholder="Ex.: 1.500,00"
-                            className="min-w-0 flex-1 bg-emerald-50/40 border border-emerald-200 rounded-xl px-3 py-2 text-xs text-pink-950 focus:outline-none focus:border-emerald-400"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const addValue = parseCurrencyInput(baseIncomeAddInput)
-                              if (!Number.isFinite(addValue) || addValue <= 0) {
-                                alert('Digite um valor válido para somar.')
-                                return
-                              }
-                              const nextValue = selectedBaseIncome + addValue
-                              lastLocalMutationRef.current = Date.now()
-                              setMonthlyIncomeByMonth(prev => ({ ...prev, [financeSelectedMonth]: nextValue }))
-                              if (financeSelectedMonth === currentFinanceMonthKey) setMonthlyIncome(nextValue)
-                              setBaseIncomeAddInput('')
-                            }}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-[10px] font-extrabold whitespace-nowrap"
-                          >
-                            + Somar
-                          </button>
-                        </div>
-                        <p className="text-[9px] text-stone-400 mt-1.5">
-                          Ex.: se já tem {maskValue(selectedBaseIncome)}, digite 1.500,00 e o sistema soma automaticamente.
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="bg-white/95 backdrop-blur-md border border-violet-100 p-5 rounded-2xl shadow-xs space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-xs font-bold text-violet-900 uppercase tracking-wider">Outras rendas recebidas</h3>
-                      <p className="text-[10px] text-stone-400 mt-1">Campo legado para entradas excepcionais que não estejam cadastradas em outro lugar.</p>
-                    </div>
-                    {!isEditingOtherIncome && (
-                      <button
-                        type="button"
-                        onClick={() => { setIsEditingOtherIncome(true); setTempOtherIncomeInput(selectedOtherIncome.toString()) }}
-                        className="text-[10px] font-bold text-violet-600 bg-violet-50 px-2.5 py-1 rounded-lg border border-violet-200"
-                      >
-                        ✏️ Editar
-                      </button>
-                    )}
-                  </div>
-
-                  {isEditingOtherIncome ? (
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={tempOtherIncomeInput}
-                        onChange={(e) => setTempOtherIncomeInput(e.target.value)}
-                        className="w-full bg-violet-50/50 border border-violet-200 rounded-xl px-3.5 py-2.5 text-xs text-violet-950 focus:outline-none font-medium"
-                        placeholder="Ex.: 400,00"
-                      />
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const val = parseCurrencyInput(tempOtherIncomeInput)
-                            if (Number.isFinite(val) && val >= 0) {
-                              lastLocalMutationRef.current = Date.now()
-                              setOtherIncomeByMonth(prev => ({ ...prev, [financeSelectedMonth]: val }))
-                              if (financeSelectedMonth === currentFinanceMonthKey) setOtherIncome(val)
-                              setIsEditingOtherIncome(false)
-                            }
-                          }}
-                          className="flex-1 bg-violet-600 hover:bg-violet-700 text-white px-3 py-2 rounded-xl text-xs font-bold"
-                        >
-                          Salvar
-                        </button>
-                        <button type="button" onClick={() => setIsEditingOtherIncome(false)} className="px-3 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-600">
-                          Cancelar
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="text-2xl font-extrabold text-violet-700">{maskValue(selectedOtherIncome)}</div>
-
-                      <div className="pt-3 border-t border-violet-100">
-                        <div className="text-[10px] font-extrabold text-stone-600 mb-1.5">Somar outra entrada recebida</div>
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={otherIncomeAddInput}
-                            onChange={(e) => setOtherIncomeAddInput(e.target.value)}
-                            placeholder="Ex.: 500,00"
-                            className="min-w-0 flex-1 bg-violet-50/40 border border-violet-200 rounded-xl px-3 py-2 text-xs text-violet-950 focus:outline-none focus:border-violet-400"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const addValue = parseCurrencyInput(otherIncomeAddInput)
-                              if (!Number.isFinite(addValue) || addValue <= 0) {
-                                alert('Digite um valor válido para somar.')
-                                return
-                              }
-                              const nextValue = selectedOtherIncome + addValue
-                              lastLocalMutationRef.current = Date.now()
-                              setOtherIncomeByMonth(prev => ({ ...prev, [financeSelectedMonth]: nextValue }))
-                              if (financeSelectedMonth === currentFinanceMonthKey) setOtherIncome(nextValue)
-                              setOtherIncomeAddInput('')
-                            }}
-                            className="bg-violet-600 hover:bg-violet-700 text-white px-3.5 py-2 rounded-xl text-[10px] font-extrabold whitespace-nowrap"
-                          >
-                            + Somar
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                </div>
-              </details>
-
-              {/* CARD DE COFRINHO */}
               <div className="bg-gradient-to-br from-pink-50 to-pink-100/60 border border-pink-200 p-6 rounded-3xl shadow-xs space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-2.5">
                     <div className="w-10 h-10 rounded-2xl bg-pink-500 text-white flex items-center justify-center font-bold shadow-xs">
                       <PiggyBank className="w-5 h-5 text-white" />
                     </div>
                     <div>
                       <h3 className="text-sm font-extrabold text-pink-950">Cofrinho & Reserva Especial</h3>
-                      <p className="text-[11px] text-pink-600 font-medium">Guarde dinheiros para emergências ou metas futuras</p>
+                      <p className="text-[11px] text-pink-600 font-medium">Dinheiro guardado para emergências, metas ou planos futuros.</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-[10px] font-bold text-pink-600 uppercase">Saldo Guardado</span>
+                  <div className="sm:text-right">
+                    <span className="text-[10px] font-bold text-pink-600 uppercase">Saldo guardado</span>
                     <div className="text-2xl font-extrabold text-pink-950">{maskValue(cofrinhoAmount)}</div>
                   </div>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-3 pt-2 border-t border-pink-200/60">
                   <div className="w-full sm:flex-1">
-                    <input 
+                    <input
                       type="text"
                       inputMode="decimal"
-                      placeholder="Ex.: 55.853,43" 
-                      value={cofrinhoInput} 
-                      onChange={(e) => setCofrinhoInput(e.target.value)} 
+                      placeholder="Digite um valor"
+                      value={cofrinhoInput}
+                      onChange={(e) => setCofrinhoInput(e.target.value)}
                       className="w-full bg-white border border-pink-200 rounded-xl px-3.5 py-2.5 text-xs text-pink-950 focus:outline-none focus:border-pink-400 font-medium"
                     />
-                    <p className="text-[9px] text-pink-600/70 mt-1">
-                      Aceita 55.853,43, 55853,43 ou 55853.43.
-                    </p>
+                    <p className="text-[9px] text-pink-600/70 mt-1">Aceita 1.500,00, 1500,00 ou 1500.00.</p>
                   </div>
+
                   <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       onClick={() => {
                         const val = parseCurrencyInput(cofrinhoInput)
                         if (!isNaN(val) && val > 0) {
@@ -13647,13 +12951,14 @@ export default function VetWorkspaceBeatrizV28() {
                           setCofrinhoAmount(prev => prev + val)
                           setCofrinhoInput('')
                         }
-                      }} 
-                      className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-2xs flex items-center justify-center gap-1 cursor-pointer"
+                      }}
+                      className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-2xs"
                     >
                       ➕ Guardar
                     </button>
-                    <button 
-                      type="button" 
+
+                    <button
+                      type="button"
                       onClick={() => {
                         const val = parseCurrencyInput(cofrinhoInput)
                         if (!isNaN(val) && val > 0) {
@@ -13661,25 +12966,25 @@ export default function VetWorkspaceBeatrizV28() {
                           setCofrinhoAmount(prev => Math.max(0, prev - val))
                           setCofrinhoInput('')
                         }
-                      }} 
-                      className="flex-1 sm:flex-none bg-rose-500 hover:bg-rose-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-2xs flex items-center justify-center gap-1 cursor-pointer"
+                      }}
+                      className="flex-1 sm:flex-none bg-rose-500 hover:bg-rose-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-2xs"
                     >
                       ➖ Retirar
                     </button>
+
                     <button
                       type="button"
                       onClick={() => {
                         const val = parseCurrencyInput(cofrinhoInput)
                         if (!Number.isFinite(val) || val < 0) {
-                          alert('Digite um saldo válido. Ex.: 55.853,43')
+                          alert('Digite um saldo válido.')
                           return
                         }
                         lastLocalMutationRef.current = Date.now()
                         setCofrinhoAmount(val)
                         setCofrinhoInput('')
                       }}
-                      className="flex-1 sm:flex-none bg-white hover:bg-pink-50 text-pink-700 border border-pink-300 px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-2xs flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-                      title="Use para cadastrar o saldo total que já existe hoje"
+                      className="flex-1 sm:flex-none bg-white hover:bg-pink-50 text-pink-700 border border-pink-300 px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-2xs whitespace-nowrap"
                     >
                       🎯 Definir saldo
                     </button>
@@ -13687,527 +12992,218 @@ export default function VetWorkspaceBeatrizV28() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="bg-emerald-50/70 border border-emerald-200 p-4 rounded-2xl">
-                  <span className="text-[10px] font-bold text-emerald-700 uppercase">Recebido</span>
-                  <div className="text-xl font-extrabold text-emerald-800 mt-1">{maskValue(totalRendaGeral)}</div>
-                  <div className="text-[9px] text-emerald-600 mt-1">Dinheiro que já entrou</div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-white border border-rose-100 rounded-2xl p-4 shadow-xs">
+                  <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Gastos pagos</div>
+                  <div className="text-xl font-black text-rose-600 mt-1">{maskValue(totalPaidExpensesThisMonth)}</div>
+                  <div className="text-[9px] text-stone-400 mt-1">Já saíram da conta neste mês.</div>
                 </div>
 
-                <div className="bg-amber-50/70 border border-amber-200 p-4 rounded-2xl">
-                  <span className="text-[10px] font-bold text-amber-700 uppercase">A receber</span>
-                  <div className="text-xl font-extrabold text-amber-800 mt-1">{maskValue(totalReceivablesForFinance)}</div>
-                  <div className="text-[9px] text-amber-600 mt-1">Ainda não entrou no caixa</div>
+                <div className="bg-white border border-amber-100 rounded-2xl p-4 shadow-xs">
+                  <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Ainda pendente</div>
+                  <div className="text-xl font-black text-amber-700 mt-1">{maskValue(totalPendingExpensesThisMonth)}</div>
+                  <div className="text-[9px] text-stone-400 mt-1">Despesas registradas que ainda não foram pagas.</div>
                 </div>
 
-                <div className="bg-white border border-rose-100 p-4 rounded-2xl">
-                  <span className="text-[10px] font-bold text-stone-500 uppercase">Gastos pagos</span>
-                  <div className="text-xl font-extrabold text-rose-600 mt-1">{maskValue(totalPaidExpensesThisMonth)}</div>
-                  <div className="text-[9px] text-stone-400 mt-1">Dinheiro que já saiu</div>
-                </div>
-
-                <div className={`border p-4 rounded-2xl ${saldoRestante >= 0 ? 'bg-sky-50/70 border-sky-200' : 'bg-rose-50 border-rose-200'}`}>
-                  <span className={`text-[10px] font-bold uppercase ${saldoRestante >= 0 ? 'text-sky-700' : 'text-rose-700'}`}>Saldo disponível</span>
-                  <div className={`text-xl font-extrabold mt-1 ${saldoRestante >= 0 ? 'text-sky-800' : 'text-rose-700'}`}>{maskValue(saldoRestante)}</div>
-                  <div className="text-[9px] text-stone-400 mt-1">Recebido − gastos pagos</div>
+                <div className="bg-white border border-pink-100 rounded-2xl p-4 shadow-xs">
+                  <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Total registrado</div>
+                  <div className="text-xl font-black text-pink-950 mt-1">{maskValue(totalPaidExpensesThisMonth + totalPendingExpensesThisMonth)}</div>
+                  <div className="text-[9px] text-stone-400 mt-1">Pagos + pendentes do mês.</div>
                 </div>
               </div>
 
-              <details className="bg-white border border-pink-100 rounded-2xl shadow-xs overflow-hidden">
-                <summary className="cursor-pointer select-none px-5 py-4 text-xs font-extrabold text-pink-950 hover:bg-pink-50/50">
-                  📊 Ver detalhes do mês
-                </summary>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 px-5 pb-5">
-                  <div className="bg-emerald-50 rounded-xl p-3">
-                    <div className="text-[9px] uppercase font-bold text-stone-400">Pop • salário + comissões</div>
-                    <div className="text-sm font-extrabold text-emerald-800 mt-1">{maskValue(totalPrimaryClinicReceivedThisMonth)}</div>
-                  </div>
-                  <div className="bg-pink-50 rounded-xl p-3">
-                    <div className="text-[9px] uppercase font-bold text-stone-400">Plantões extras</div>
-                    <div className="text-sm font-extrabold text-pink-950 mt-1">{maskValue(totalPaidShiftsThisMonth)}</div>
-                  </div>
-                  <div className="bg-amber-50 rounded-xl p-3">
-                    <div className="text-[9px] uppercase font-bold text-stone-400">Despesas a pagar</div>
-                    <div className="text-sm font-extrabold text-amber-800 mt-1">{maskValue(totalPendingExpensesForFinance)}</div>
-                  </div>
-                  <div className="bg-stone-50 rounded-xl p-3">
-                    <div className="text-[9px] uppercase font-bold text-stone-400">Ajustes / outras rendas</div>
-                    <div className="text-sm font-extrabold text-pink-950 mt-1">{maskValue(selectedBaseIncome + selectedOtherIncome)}</div>
-                  </div>
-                </div>
-              </details>
-
-              <div className="bg-white/95 border border-pink-100 p-5 rounded-2xl shadow-xs">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-                  <div>
-                    <h3 className="text-xs font-extrabold text-pink-950 uppercase tracking-wider">Comprometimento da renda</h3>
-                    <p className="text-[10px] text-stone-400 mt-1">
-                      {maskValue(totalPaidExpensesThisMonth)} já pagos de {maskValue(totalRendaGeral)} recebidos em {financeMonthLabel}.
-                    </p>
-                  </div>
-                  <div className={`text-sm font-extrabold ${
-                    totalIncomeCommittedPct <= 70
-                      ? 'text-emerald-700'
-                      : totalIncomeCommittedPct <= 100
-                        ? 'text-amber-700'
-                        : 'text-rose-700'
-                  }`}>
-                    {totalRendaGeral > 0 ? `${totalIncomeCommittedPct.toFixed(1)}%` : '—'}
-                  </div>
+              <div className="bg-white/95 border border-pink-100 p-6 rounded-3xl shadow-xs space-y-4">
+                <div>
+                  <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-pink-500">Novo gasto</div>
+                  <h3 className="text-sm font-extrabold text-pink-950 mt-1">Adicionar despesa</h3>
+                  <p className="text-[10px] text-stone-400 mt-1">Registre onde gastou, quanto gastou e se já foi pago.</p>
                 </div>
 
-                <div className="h-4 bg-stone-100 rounded-full overflow-hidden mt-4 border border-stone-200">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      totalIncomeCommittedPct <= 70
-                        ? 'bg-emerald-500'
-                        : totalIncomeCommittedPct <= 100
-                          ? 'bg-amber-500'
-                          : 'bg-rose-500'
-                    }`}
-                    style={{ width: `${incomeCommitmentBarPct}%` }}
-                  />
-                </div>
-
-                <div className="flex justify-between text-[9px] text-stone-400 mt-1.5">
-                  <span>0%</span>
-                  <span>50%</span>
-                  <span>100%</span>
-                </div>
-
-                {totalRendaGeral > 0 && (
-                  <div className={`mt-3 text-[10px] font-bold ${
-                    saldoRestante >= 0 ? 'text-emerald-700' : 'text-rose-700'
-                  }`}>
-                    {saldoRestante >= 0
-                      ? `${maskValue(saldoRestante)} da renda ainda está disponível.`
-                      : `Os gastos ultrapassaram a renda recebida em ${maskValue(Math.abs(saldoRestante))}.`}
-                  </div>
-                )}
-              </div>
-
-              <details className="bg-white/95 border border-pink-100 rounded-2xl shadow-xs overflow-hidden">
-                <summary className="cursor-pointer select-none px-5 py-4 hover:bg-pink-50/50">
-                  <div className="inline-flex flex-col">
-                    <span className="text-xs font-extrabold text-pink-950 uppercase tracking-wider">Composição completa da renda</span>
-                    <span className="text-[9px] text-stone-400 mt-0.5">Abra só quando quiser conferir de onde veio cada valor.</span>
-                  </div>
-                </summary>
-                <div className="px-5 pb-5">
-                  <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2">
-                  <div className="bg-emerald-50 rounded-xl p-3"><div className="text-[9px] text-stone-400 uppercase font-bold">Salário Pop</div><div className="text-sm font-extrabold text-emerald-800 mt-1">{maskValue(totalFixedSalaryReceivedThisMonth)}</div></div>
-                  <div className="bg-emerald-50 rounded-xl p-3"><div className="text-[9px] text-stone-400 uppercase font-bold">Comissões Pop</div><div className="text-sm font-extrabold text-emerald-800 mt-1">{maskValue(totalPaidPrimaryCommissionsThisMonth)}</div></div>
-                  <div className="bg-pink-50 rounded-xl p-3"><div className="text-[9px] text-stone-400 uppercase font-bold">Plantões extras</div><div className="text-sm font-extrabold text-pink-950 mt-1">{maskValue(totalPaidDailyThisMonth)}</div></div>
-                  <div className="bg-pink-50 rounded-xl p-3"><div className="text-[9px] text-stone-400 uppercase font-bold">Comissões extras</div><div className="text-sm font-extrabold text-pink-950 mt-1">{maskValue(totalPaidCommissionThisMonth)}</div></div>
-                  <div className="bg-pink-50 rounded-xl p-3"><div className="text-[9px] text-stone-400 uppercase font-bold">Especialistas</div><div className="text-sm font-extrabold text-pink-950 mt-1">{maskValue(specialistIncomeThisMonth)}</div></div>
-                  <div className="bg-stone-50 rounded-xl p-3"><div className="text-[9px] text-stone-400 uppercase font-bold">Ajustes / outras rendas</div><div className="text-sm font-extrabold text-pink-950 mt-1">{maskValue(selectedBaseIncome + selectedOtherIncome)}</div></div>
-                  </div>
-                </div>
-              </details>
-
-              <div className="bg-amber-50/50 border border-amber-200 p-5 rounded-3xl shadow-xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-xs font-extrabold text-amber-900 uppercase tracking-wider">A receber</h3>
-                    <p className="text-[10px] text-amber-700/70 mt-1">Salário, comissões e plantões pendentes. Ao confirmar o recebimento, o caixa atualiza sozinho.</p>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-[9px] font-bold uppercase text-amber-600">Total a receber</div>
-                    <div className="text-xl font-extrabold text-amber-900">{maskValue(totalReceivablesForFinance)}</div>
-                  </div>
-                </div>
-
-                <div className="mt-4 space-y-2 max-h-72 overflow-y-auto pr-1">
-                  {pendingSalaryMonths.map(monthKey => (
-                    <div key={`pending-fixed-salary-${monthKey}`} className="bg-white border border-emerald-200 rounded-xl p-3">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div><div className="text-xs font-extrabold text-pink-950">{primaryClinicName} • salário fixo</div><div className="text-[10px] text-stone-500 mt-1">Referência: {monthKeyLabel(monthKey)} • aguardando recebimento</div></div>
-                        <div className="flex items-center gap-2"><div className="text-sm font-extrabold text-emerald-900">{maskValue(PRIMARY_SALARY_AMOUNT)}</div><button type="button" onClick={() => handleToggleFixedSalaryReceipt(monthKey)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-[10px] font-extrabold">✓ Marcar salário como recebido</button></div>
-                      </div>
-                    </div>
-                  ))}
-
-                  {pendingPrimaryCommissions.map(item => (
-                    <div key={`pending-primary-commission-${item.id}`} className="bg-white border border-amber-200 rounded-xl p-3">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div><div className="text-xs font-extrabold text-pink-950">{primaryClinicName} • comissão</div><div className="text-[10px] text-stone-500 mt-1">{formatLocalDate(item.date)}</div>{item.notes && <div className="text-[9px] text-stone-400 mt-1">{item.notes}</div>}</div>
-                        <div className="flex items-center gap-2"><div className="text-sm font-extrabold text-amber-900">{maskValue(Number(item.amount) || 0)}</div><button type="button" onClick={() => handleTogglePrimaryCommissionStatus(item.id)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-[10px] font-extrabold">✓ Marcar comissão como recebida</button></div>
-                      </div>
-                    </div>
-                  ))}
-
-                  {totalReceivablesForFinance <= 0 ? (
-                    <div className="bg-white/70 border border-dashed border-amber-200 rounded-2xl p-6 text-center">
-                      <CheckCircle2 className="w-6 h-6 text-emerald-500 mx-auto mb-2" />
-                      <p className="text-xs font-bold text-stone-600">Nenhum valor pendente.</p>
-                    </div>
-                  ) : (
-                    [...pendingShiftsForFinance]
-                      .sort((a, b) => a.date.localeCompare(b.date))
-                      .map(shift => {
-                        const clinic = clinics.find(item => item.id === shift.clinicId)
-                        const days = pendingDays(shift.date)
-                        return (
-                          <div key={`finance-pending-${shift.id}`} className="bg-white border border-amber-200 rounded-xl p-3">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                              <div className="min-w-0">
-                                <div className="text-xs font-extrabold text-pink-950">{clinic?.name || 'Clínica'}</div>
-                                <div className="text-[10px] text-stone-500 mt-1">
-                                  {formatLocalDate(shift.date)}
-                                  {days > 0 ? ` • pendente há ${days} dia${days === 1 ? '' : 's'}` : ' • lançado hoje'}
-                                </div>
-                                <div className="text-[10px] text-stone-600 mt-1 flex flex-wrap gap-x-2">
-                                  {(Number(shift.baseRate) || 0) > 0 && <span>Diária: <strong>{maskValue(Number(shift.baseRate) || 0)}</strong></span>}
-                                  {(Number(shift.commission) || 0) > 0 && <span>Comissão: <strong>{maskValue(Number(shift.commission) || 0)}</strong></span>}
-                                </div>
-                                {shift.details && <div className="text-[9px] text-stone-400 mt-1">{shift.details}</div>}
-                              </div>
-
-                              <div className="flex items-center gap-2 shrink-0">
-                                <div className="text-sm font-extrabold text-amber-900">{maskValue(getShiftValue(shift))}</div>
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleShiftStatus(shift.id)}
-                                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-[10px] font-extrabold transition"
-                                >
-                                  ✓ Marcar como recebido
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        )
-                      })
-                  )}
-                </div>
-              </div>
-
-              <div className="bg-white/95 backdrop-blur-md border border-pink-100 p-6 rounded-3xl shadow-xs">
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-xs font-extrabold text-pink-950 uppercase tracking-wider">Gastos x renda recebida</h3>
-                    <p className="text-[10px] text-stone-400 mt-1">Atualiza automaticamente conforme a renda recebida e os gastos lançados no mês.</p>
-                  </div>
-                  <div className={`text-[10px] font-extrabold px-3 py-1.5 rounded-full ${
-                    totalIncomeCommittedPct <= 70
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : totalIncomeCommittedPct <= 100
-                        ? 'bg-amber-50 text-amber-700'
-                        : 'bg-rose-50 text-rose-700'
-                  }`}>
-                    {totalRendaGeral > 0 ? `${totalIncomeCommittedPct.toFixed(1)}% da renda comprometida` : 'Informe a renda para calcular %'}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 items-center mt-5">
-                  <div className="flex justify-center">
-                    <div
-                      className="w-56 h-56 rounded-full p-6 shadow-inner"
-                      style={{ background: expenseDonutGradient }}
-                      aria-label={`Gráfico circular: ${totalIncomeCommittedPct.toFixed(1)}% da renda comprometida com gastos`}
-                    >
-                      <div className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center text-center px-4 shadow-sm">
-                        <div className="text-[10px] font-bold text-stone-400 uppercase">Gasto no mês</div>
-                        <div className="text-xl font-extrabold text-rose-600 mt-1">{maskValue(totalGastos)}</div>
-                        <div className="text-[11px] font-bold text-stone-600 mt-1">
-                          {totalRendaGeral > 0 ? `${totalIncomeCommittedPct.toFixed(1)}% da renda` : 'Renda não informada'}
-                        </div>
-                        <div className="text-[9px] text-stone-400 mt-1">Renda: {maskValue(totalRendaGeral)}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    {expenseChartSegments.length === 0 ? (
-                      <div className="border border-dashed border-pink-200 bg-pink-50/30 rounded-2xl p-8 text-center">
-                        <p className="text-xs font-bold text-stone-600">Nenhum gasto neste mês.</p>
-                        <p className="text-[10px] text-stone-400 mt-1">Quando uma despesa for lançada, ela aparecerá aqui com a porcentagem que representa da renda recebida.</p>
-                      </div>
-                    ) : (
-                      <>
-                        {expenseChartSegments.map((segment, index) => (
-                          <div key={`${segment.label}-${segment.category}`} className="flex items-center justify-between gap-3 bg-stone-50/70 border border-stone-100 rounded-xl p-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-7 h-7 rounded-lg bg-white border border-stone-200 flex items-center justify-center text-[10px] font-extrabold text-stone-500 shrink-0">
-                                {index + 1}º
-                              </div>
-                              <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: segment.color }} />
-                              <div className="min-w-0">
-                                <div className="text-xs font-extrabold text-pink-950 truncate">{segment.label}</div>
-                                <div className="text-[9px] text-stone-400 truncate">{segment.category}</div>
-                              </div>
-                            </div>
-                            <div className="text-right shrink-0">
-                              <div className="text-xs font-extrabold text-stone-700">{maskValue(segment.amount)}</div>
-                              <div className={`text-[10px] font-bold ${
-                                segment.incomePercent >= 70 ? 'text-rose-600' : segment.incomePercent >= 40 ? 'text-amber-600' : 'text-emerald-600'
-                              }`}>
-                                {totalRendaGeral > 0 ? `${segment.incomePercent.toFixed(1)}% da renda` : '—'}
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-
-                        {chartUsesIncomeScale && availableChartPct > 0 && (
-                          <div className="flex items-center justify-between gap-3 bg-emerald-50/50 border border-emerald-100 rounded-xl p-3">
-                            <div className="flex items-center gap-3">
-                              <span className="w-3 h-3 rounded-full bg-stone-200 shrink-0" />
-                              <div>
-                                <div className="text-xs font-extrabold text-emerald-800">Renda ainda disponível</div>
-                                <div className="text-[9px] text-emerald-600">Parte não consumida pelos gastos lançados</div>
-                              </div>
-                            </div>
-                            <div className="text-right">
-                              <div className="text-xs font-extrabold text-emerald-800">{maskValue(Math.max(0, saldoRestante))}</div>
-                              <div className="text-[10px] font-bold text-emerald-600">{availableChartPct.toFixed(1)}%</div>
-                            </div>
-                          </div>
-                        )}
-
-                        {totalRendaGeral > 0 && totalGastos > totalRendaGeral && (
-                          <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-[10px] text-rose-800">
-                            <strong>Atenção:</strong> os gastos ultrapassam a renda recebida em {maskValue(totalGastos - totalRendaGeral)}. As porcentagens ao lado continuam calculadas sobre a renda recebida.
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-amber-50/50 border border-amber-200 p-5 rounded-3xl shadow-xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-xs font-extrabold text-amber-900 uppercase tracking-wider">Despesas que ainda preciso pagar</h3>
-                    <p className="text-[10px] text-amber-700/70 mt-1">
-                      Enquanto estiverem aqui, são pendências e não reduzem o saldo disponível. Ao pagar, confirme abaixo.
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-[9px] font-bold uppercase text-amber-600">Total a pagar</div>
-                    <div className="text-xl font-extrabold text-amber-900">{maskValue(totalPendingExpensesForFinance)}</div>
-                  </div>
-                </div>
-
-                <div className="mt-4 space-y-2 max-h-72 overflow-y-auto pr-1">
-                  {pendingExpensesForFinance.length === 0 ? (
-                    <div className="bg-white/70 border border-dashed border-amber-200 rounded-2xl p-6 text-center">
-                      <CheckCircle2 className="w-6 h-6 text-emerald-500 mx-auto mb-2" />
-                      <p className="text-xs font-bold text-stone-600">Nenhuma despesa pendente.</p>
-                      <p className="text-[10px] text-stone-400 mt-1">Tudo que foi confirmado como pago já saiu desta lista.</p>
-                    </div>
-                  ) : (
-                    [...pendingExpensesForFinance]
-                      .sort((a, b) => financeDateTimestamp(a.date) - financeDateTimestamp(b.date))
-                      .map(expense => (
-                        <div key={`pending-expense-${expense.id}`} className="bg-white border border-amber-200 rounded-xl p-3">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="text-xs font-extrabold text-pink-950">{expense.description}</div>
-                              <div className="text-[10px] text-stone-500 mt-1">{expense.date} • {expense.category}</div>
-                              <div className="text-sm font-extrabold text-amber-800 mt-1">{maskValue(Number(expense.amount) || 0)}</div>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                lastLocalMutationRef.current = Date.now()
-                                setFinances(prev => prev.map(item =>
-                                  item.id === expense.id
-                                    ? { ...item, status: 'Pago' as const, paidDate: todayDateKey }
-                                    : item
-                                ))
-                              }}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-[10px] font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap"
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                              Marcar como pago
-                            </button>
-                          </div>
-                        </div>
-                      ))
-                  )}
-                </div>
-              </div>
-
-              <div className="bg-white/95 backdrop-blur-md border border-pink-100 p-6 rounded-2xl shadow-xs space-y-4">
-                <h3 className="text-xs font-bold text-pink-900 uppercase tracking-wider">Adicionar despesa do mês</h3>
                 <form onSubmit={handleAddFinancial} className="space-y-3">
-                  <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
-                    <input type="text" placeholder="Descrição do Gasto" value={finDesc} onChange={(e) => setFinDesc(e.target.value)} className="md:col-span-2 bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2.5 text-xs text-pink-950 focus:outline-none font-medium" required />
-                    <select
-                      value={finCategory}
-                      onChange={(e) => {
-                        const nextCategory = e.target.value
-                        setFinCategory(nextCategory)
-                        setFinStatus(nextCategory === 'Cartão de Crédito' ? 'Pendente' : 'Pago')
-                      }}
-                      className="bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2.5 text-xs text-pink-950 focus:outline-none font-medium"
-                    >
-                      <option value="Cartão de Crédito">Cartão de Crédito</option>
-                      <option value="Insumos / Clínica">Insumos / Clínica</option>
-                      <option value="Alimentação">Alimentação</option>
-                      <option value="Transporte">Transporte</option>
-                      <option value="Outro">Outro (Personalizado)</option>
-                    </select>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      placeholder="Valor (Ex.: 10.000,00)"
-                      value={finAmount}
-                      onChange={(e) => setFinAmount(e.target.value)}
-                      className="bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2.5 text-xs text-pink-950 focus:outline-none font-medium"
-                      required
-                    />
-                    <input type="date" value={finDate} onChange={(e) => setFinDate(e.target.value)} className="bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2.5 text-xs text-pink-950 focus:outline-none font-medium" required />
-                    <select
-                      value={finStatus}
-                      onChange={(e) => setFinStatus(e.target.value as 'Pago' | 'Pendente')}
-                      className={`border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none font-bold ${
-                        finStatus === 'Pago'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                          : 'bg-amber-50 border-amber-200 text-amber-800'
-                      }`}
-                      title="Situação do pagamento"
-                    >
-                      <option value="Pendente">Pendente</option>
-                      <option value="Pago">Pago</option>
-                    </select>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <label className="space-y-1">
+                      <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Onde gastou / descrição</span>
+                      <input
+                        type="text"
+                        placeholder="Ex.: Mercado, farmácia, Uber..."
+                        value={finDesc}
+                        onChange={(e) => setFinDesc(e.target.value)}
+                        className="w-full bg-pink-50/40 border border-pink-200 rounded-xl px-3.5 py-3 text-xs text-pink-950 focus:outline-none focus:border-pink-400 font-medium"
+                        required
+                      />
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Categoria</span>
+                      <select
+                        value={finCategory}
+                        onChange={(e) => {
+                          const nextCategory = e.target.value
+                          setFinCategory(nextCategory)
+                          setFinStatus(nextCategory === 'Cartão de Crédito' ? 'Pendente' : 'Pago')
+                        }}
+                        className="w-full bg-pink-50/40 border border-pink-200 rounded-xl px-3.5 py-3 text-xs text-pink-950 focus:outline-none font-medium"
+                      >
+                        <option value="Cartão de Crédito">Cartão de Crédito</option>
+                        <option value="Alimentação">Alimentação</option>
+                        <option value="Transporte">Transporte</option>
+                        <option value="Moradia">Moradia</option>
+                        <option value="Saúde">Saúde</option>
+                        <option value="Lazer">Lazer</option>
+                        <option value="Pets">Pets</option>
+                        <option value="Assinaturas">Assinaturas</option>
+                        <option value="Compras">Compras</option>
+                        <option value="Outro">Outro (Personalizado)</option>
+                      </select>
+                    </label>
+
+                    {finCategory === 'Outro' && (
+                      <label className="space-y-1 md:col-span-2">
+                        <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Categoria personalizada</span>
+                        <input
+                          type="text"
+                          placeholder="Digite a categoria"
+                          value={finCustomCategory}
+                          onChange={(e) => setFinCustomCategory(e.target.value)}
+                          className="w-full bg-pink-50/40 border border-pink-200 rounded-xl px-3.5 py-3 text-xs text-pink-950 focus:outline-none font-medium"
+                          required
+                        />
+                      </label>
+                    )}
+
+                    <label className="space-y-1">
+                      <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Valor</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="Ex.: 150,00"
+                        value={finAmount}
+                        onChange={(e) => setFinAmount(e.target.value)}
+                        className="w-full bg-pink-50/40 border border-pink-200 rounded-xl px-3.5 py-3 text-xs text-pink-950 focus:outline-none focus:border-pink-400 font-medium"
+                        required
+                      />
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Data</span>
+                      <input
+                        type="date"
+                        value={finDate}
+                        onChange={(e) => setFinDate(e.target.value)}
+                        className="w-full bg-pink-50/40 border border-pink-200 rounded-xl px-3.5 py-3 text-xs text-pink-950 focus:outline-none font-medium"
+                        required
+                      />
+                    </label>
+
+                    <label className="space-y-1 md:col-span-2">
+                      <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Situação</span>
+                      <select
+                        value={finStatus}
+                        onChange={(e) => setFinStatus(e.target.value as 'Pago' | 'Pendente')}
+                        className={`w-full border rounded-xl px-3.5 py-3 text-xs focus:outline-none font-bold ${
+                          finStatus === 'Pago'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            : 'bg-amber-50 border-amber-200 text-amber-800'
+                        }`}
+                      >
+                        <option value="Pago">Pago</option>
+                        <option value="Pendente">Pendente</option>
+                      </select>
+                    </label>
                   </div>
-                  <p className="text-[9px] text-stone-400">
-                    Deixe como <strong>Pendente</strong> enquanto ainda não saiu dinheiro da conta. Quando pagar a fatura ou despesa, use <strong>Marcar como pago</strong> em “Despesas que ainda preciso pagar”. Ela sai da pendência, desconta do saldo do mês do pagamento e permanece no histórico.
-                  </p>
 
-                  {finCategory === 'Outro' && (
-                    <input type="text" placeholder="Nome da Categoria Personalizada" value={finCustomCategory} onChange={(e) => setFinCustomCategory(e.target.value)} className="w-full bg-pink-50/50 border border-pink-200 rounded-xl px-3.5 py-2.5 text-xs text-pink-950 focus:outline-none font-medium" required />
-                  )}
-
-                  <button type="submit" className="bg-pink-500 hover:bg-pink-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-md flex items-center gap-1.5 cursor-pointer">
-                    <Plus className="w-4 h-4" /> Adicionar Despesa
+                  <button
+                    type="submit"
+                    className="bg-pink-500 hover:bg-pink-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-md flex items-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" /> Adicionar gasto
                   </button>
                 </form>
               </div>
 
-              <div className="bg-white/95 backdrop-blur-md border border-pink-100 p-6 rounded-3xl shadow-xs space-y-4">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="bg-white/95 border border-pink-100 p-6 rounded-3xl shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-xs font-extrabold text-pink-950 uppercase tracking-wider">Histórico financeiro • {financeMonthLabel}</h3>
-                    <p className="text-[10px] text-stone-400 mt-1">Gastos, recebimentos e pendências em uma única linha do tempo.</p>
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-pink-500">Despesas do mês</div>
+                    <h3 className="text-sm font-extrabold text-pink-950 mt-1">{financeMonthLabel}</h3>
+                    <p className="text-[10px] text-stone-400 mt-1">Somente os gastos pessoais registrados neste mês.</p>
                   </div>
-
-                  <div className="relative w-full lg:w-72">
-                    <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={financeHistorySearch}
-                      onChange={(e) => setFinanceHistorySearch(e.target.value)}
-                      placeholder="Buscar no histórico..."
-                      className="w-full bg-stone-50 border border-stone-200 rounded-xl pl-9 pr-3 py-2 text-xs text-pink-950 focus:outline-none focus:border-pink-300"
-                    />
-                  </div>
+                  <span className="text-[9px] font-bold text-stone-400 bg-stone-50 border border-stone-200 rounded-full px-2.5 py-1">
+                    {financeHistoryEntries.filter(entry => entry.source === 'expense').length} lançamento(s)
+                  </span>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { id: 'all', label: 'Todos' },
-                    { id: 'expense', label: 'Gastos' },
-                    { id: 'received', label: 'Recebidos' },
-                    { id: 'pending', label: 'Pendentes' },
-                  ].map(filter => (
-                    <button
-                      key={filter.id}
-                      type="button"
-                      onClick={() => setFinanceHistoryFilter(filter.id as 'all' | 'expense' | 'received' | 'pending')}
-                      className={`px-3 py-1.5 rounded-xl text-[10px] font-extrabold border transition ${
-                        financeHistoryFilter === filter.id
-                          ? 'bg-pink-500 text-white border-pink-500'
-                          : 'bg-white text-stone-600 border-stone-200 hover:border-pink-300'
-                      }`}
-                    >
-                      {filter.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-                  {filteredFinanceHistoryEntries.length === 0 ? (
+                <div className="space-y-2">
+                  {financeHistoryEntries.filter(entry => entry.source === 'expense').length === 0 ? (
                     <div className="border border-dashed border-pink-200 rounded-2xl py-10 text-center">
-                      <p className="text-xs font-bold text-stone-500">Nenhum lançamento encontrado.</p>
-                      <p className="text-[10px] text-stone-400 mt-1">Tente outro filtro, busca ou mês.</p>
+                      <PiggyBank className="w-6 h-6 text-pink-300 mx-auto mb-2" />
+                      <p className="text-xs font-bold text-stone-500">Nenhuma despesa registrada neste mês.</p>
+                      <p className="text-[10px] text-stone-400 mt-1">Quando ela adicionar um gasto, ele aparece aqui.</p>
                     </div>
                   ) : (
-                    filteredFinanceHistoryEntries.map(entry => {
-                      const isExpenseEditing = entry.source === 'expense' && editingExpenseId === entry.expenseId
-                      const displayDate = entry.date.includes('-') ? formatLocalDate(entry.date) : entry.date
+                    financeHistoryEntries
+                      .filter(entry => entry.source === 'expense')
+                      .map(entry => {
+                        const isExpenseEditing = editingExpenseId === entry.expenseId
+                        const displayDate = entry.date.includes('-') ? formatLocalDate(entry.date) : entry.date
 
-                      return (
-                        <div
-                          key={entry.id}
-                          className={`border rounded-xl p-3.5 text-xs ${
-                            entry.type === 'expense'
-                              ? 'bg-rose-50/40 border-rose-100'
-                              : entry.type === 'pending'
-                                ? 'bg-amber-50/50 border-amber-200'
-                                : 'bg-emerald-50/40 border-emerald-100'
-                          }`}
-                        >
-                          {isExpenseEditing ? (
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                              <input
-                                type="text"
-                                value={editDescInput}
-                                onChange={(e) => setEditDescInput(e.target.value)}
-                                className="bg-white border border-pink-200 rounded-lg px-2.5 py-2 text-xs text-pink-950 flex-1"
-                                placeholder="Descrição"
-                              />
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                value={editAmountInput}
-                                onChange={(e) => setEditAmountInput(e.target.value)}
-                                className="bg-white border border-pink-200 rounded-lg px-2.5 py-2 text-xs text-pink-950 w-full sm:w-28"
-                                placeholder="Valor"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const amt = parseCurrencyInput(editAmountInput)
-                                  if (Number.isFinite(amt) && amt >= 0 && entry.expenseId) {
-                                    lastLocalMutationRef.current = Date.now()
-                                    setFinances(prev => prev.map(item =>
-                                      item.id === entry.expenseId
-                                        ? { ...item, description: editDescInput.trim() || item.description, amount: amt }
-                                        : item
-                                    ))
-                                    setEditingExpenseId(null)
-                                  }
-                                }}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg font-bold"
-                              >
-                                Salvar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingExpenseId(null)}
-                                className="bg-stone-200 hover:bg-stone-300 text-stone-700 px-3 py-2 rounded-lg"
-                              >
-                                Cancelar
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${
-                                    entry.type === 'expense'
-                                      ? 'bg-rose-100 text-rose-700'
-                                      : entry.type === 'pending'
-                                        ? 'bg-amber-100 text-amber-800'
-                                        : 'bg-emerald-100 text-emerald-700'
-                                  }`}>
-                                    {entry.type === 'expense' ? 'GASTO' : entry.type === 'pending' ? 'PENDENTE' : 'RECEBIDO'}
-                                  </span>
-                                  <span className="font-extrabold text-pink-950">{entry.label}</span>
-                                  {entry.source === 'expense' && (
+                        return (
+                          <div
+                            key={entry.id}
+                            className={`border rounded-2xl p-4 ${
+                              entry.expenseStatus === 'Pago'
+                                ? 'bg-rose-50/35 border-rose-100'
+                                : 'bg-amber-50/45 border-amber-200'
+                            }`}
+                          >
+                            {isExpenseEditing ? (
+                              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                                <input
+                                  type="text"
+                                  value={editDescInput}
+                                  onChange={(e) => setEditDescInput(e.target.value)}
+                                  className="bg-white border border-pink-200 rounded-lg px-2.5 py-2 text-xs text-pink-950 flex-1"
+                                  placeholder="Descrição"
+                                />
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  value={editAmountInput}
+                                  onChange={(e) => setEditAmountInput(e.target.value)}
+                                  className="bg-white border border-pink-200 rounded-lg px-2.5 py-2 text-xs text-pink-950 w-full sm:w-32"
+                                  placeholder="Valor"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const amt = parseCurrencyInput(editAmountInput)
+                                    if (Number.isFinite(amt) && amt >= 0 && entry.expenseId) {
+                                      lastLocalMutationRef.current = Date.now()
+                                      setFinances(prev => prev.map(item =>
+                                        item.id === entry.expenseId
+                                          ? { ...item, description: editDescInput.trim() || item.description, amount: amt }
+                                          : item
+                                      ))
+                                      setEditingExpenseId(null)
+                                    }
+                                  }}
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-[10px] font-bold"
+                                >
+                                  Salvar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingExpenseId(null)}
+                                  className="bg-stone-200 hover:bg-stone-300 text-stone-700 px-3 py-2 rounded-lg text-[10px] font-bold"
+                                >
+                                  Cancelar
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-extrabold text-pink-950">{entry.label}</span>
                                     <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full border ${
                                       entry.expenseStatus === 'Pago'
                                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -14215,117 +13211,76 @@ export default function VetWorkspaceBeatrizV28() {
                                     }`}>
                                       {entry.expenseStatus === 'Pago' ? 'PAGO' : 'PENDENTE'}
                                     </span>
+                                  </div>
+                                  <div className="text-[10px] text-stone-400 mt-1">
+                                    {displayDate} • {entry.category}
+                                    {entry.expenseStatus === 'Pago' && entry.expensePaidDate
+                                      ? ` • pago em ${formatLocalDate(entry.expensePaidDate)}`
+                                      : ''}
+                                  </div>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                  <span className="text-sm font-extrabold text-rose-600">− {maskValue(entry.amount)}</span>
+
+                                  {entry.expenseId && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          lastLocalMutationRef.current = Date.now()
+                                          setFinances(prev => prev.map(item => {
+                                            if (item.id !== entry.expenseId) return item
+                                            const currentStatus = getExpenseStatus(item)
+                                            return currentStatus === 'Pago'
+                                              ? { ...item, status: 'Pendente' as const, paidDate: undefined }
+                                              : { ...item, status: 'Pago' as const, paidDate: todayDateKey }
+                                          }))
+                                        }}
+                                        className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border ${
+                                          entry.expenseStatus === 'Pago'
+                                            ? 'bg-white hover:bg-amber-50 text-amber-700 border-amber-200'
+                                            : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
+                                        }`}
+                                      >
+                                        {entry.expenseStatus === 'Pago' ? 'Voltar p/ pendente' : '✓ Marcar como pago'}
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const expense = finances.find(item => item.id === entry.expenseId)
+                                          if (!expense) return
+                                          setEditingExpenseId(expense.id)
+                                          setEditDescInput(expense.description)
+                                          setEditAmountInput(expense.amount.toString())
+                                        }}
+                                        className="text-pink-600 hover:bg-pink-100 p-1.5 rounded-lg"
+                                        title="Editar despesa"
+                                      >
+                                        <Edit3 className="w-3.5 h-3.5" />
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (!confirm('Excluir esta despesa?')) return
+                                          lastLocalMutationRef.current = Date.now()
+                                          setFinances(prev => prev.filter(item => item.id !== entry.expenseId))
+                                        }}
+                                        className="text-stone-400 hover:text-red-500 p-1.5"
+                                        title="Excluir despesa"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </>
                                   )}
                                 </div>
-                                <div className="text-[10px] text-stone-400 mt-1">
-                                  {displayDate} • {entry.category}
-                                  {entry.source === 'expense' && entry.expenseStatus === 'Pago' && entry.expensePaidDate
-                                    ? ` • pago em ${formatLocalDate(entry.expensePaidDate)}`
-                                    : ''}
-                                </div>
                               </div>
-
-                              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                <span className={`text-sm font-extrabold ${
-                                  entry.type === 'expense'
-                                    ? 'text-rose-600'
-                                    : entry.type === 'pending'
-                                      ? 'text-amber-800'
-                                      : 'text-emerald-700'
-                                }`}>
-                                  {entry.type === 'expense' ? '− ' : entry.type === 'received' ? '+ ' : ''}{maskValue(entry.amount)}
-                                </span>
-
-                                {entry.source === 'expense' && entry.expenseId && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        lastLocalMutationRef.current = Date.now()
-                                        setFinances(prev => prev.map(item => {
-                                          if (item.id !== entry.expenseId) return item
-                                          const currentStatus = getExpenseStatus(item)
-                                          return currentStatus === 'Pago'
-                                            ? { ...item, status: 'Pendente' as const, paidDate: undefined }
-                                            : { ...item, status: 'Pago' as const, paidDate: todayDateKey }
-                                        }))
-                                      }}
-                                      className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border ${
-                                        entry.expenseStatus === 'Pago'
-                                          ? 'bg-white hover:bg-amber-50 text-amber-700 border-amber-200'
-                                          : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
-                                      }`}
-                                      title={entry.expenseStatus === 'Pago' ? 'Voltar despesa para pendente' : 'Confirmar pagamento da despesa/fatura'}
-                                    >
-                                      {entry.expenseStatus === 'Pago' ? 'Voltar p/ pendente' : '✓ Marcar como pago'}
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const expense = finances.find(item => item.id === entry.expenseId)
-                                        if (!expense) return
-                                        setEditingExpenseId(expense.id)
-                                        setEditDescInput(expense.description)
-                                        setEditAmountInput(expense.amount.toString())
-                                      }}
-                                      className="text-pink-600 hover:bg-pink-100 p-1.5 rounded-lg"
-                                      title="Editar despesa"
-                                    >
-                                      <Edit3 className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        if (!confirm('Excluir esta despesa do histórico?')) return
-                                        lastLocalMutationRef.current = Date.now()
-                                        setFinances(prev => prev.filter(item => item.id !== entry.expenseId))
-                                      }}
-                                      className="text-stone-400 hover:text-red-500 p-1.5"
-                                      title="Excluir despesa"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </>
-                                )}
-
-                                {entry.source === 'salary' && entry.salaryMonth && entry.type === 'pending' && (
-                                  <button type="button" onClick={() => handleToggleFixedSalaryReceipt(entry.salaryMonth!)} className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold">Marcar salário recebido</button>
-                                )}
-
-                                {entry.source === 'salary' && entry.salaryMonth && entry.type === 'received' && (
-                                  <button type="button" onClick={() => handleToggleFixedSalaryReceipt(entry.salaryMonth!)} className="bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1.5 rounded-lg text-[10px] font-bold">Voltar salário p/ pendente</button>
-                                )}
-
-                                {entry.source === 'primaryCommission' && entry.primaryCommissionId && (
-                                  <button type="button" onClick={() => handleTogglePrimaryCommissionStatus(entry.primaryCommissionId!)} className={entry.type === 'pending' ? 'bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold' : 'bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1.5 rounded-lg text-[10px] font-bold'}>{entry.type === 'pending' ? 'Marcar comissão recebida' : 'Voltar comissão p/ pendente'}</button>
-                                )}
-
-                                {entry.source === 'shift' && entry.shiftId && entry.type === 'pending' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleShiftStatus(entry.shiftId!)}
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold"
-                                  >
-                                    Marcar recebido
-                                  </button>
-                                )}
-
-                                {entry.source === 'shift' && entry.shiftId && entry.type === 'received' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleShiftStatus(entry.shiftId!)}
-                                    className="bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1.5 rounded-lg text-[10px] font-bold"
-                                  >
-                                    Voltar p/ pendente
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })
+                            )}
+                          </div>
+                        )
+                      })
                   )}
                 </div>
               </div>
