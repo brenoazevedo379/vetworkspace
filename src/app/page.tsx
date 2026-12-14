@@ -5794,7 +5794,22 @@ export default function VetWorkspaceBeatrizV28() {
     const projectedCnpjCommission = projectedCnpjSales * 0.025
     const projectedTotalCommission = projectedCpfCommission + projectedCnpjCommission
 
+    const conservativeFactor = 0.85
+    const optimisticFactor = 1.15
+
+    const conservativeCpfSales = projectedCpfSales * conservativeFactor
+    const conservativeCnpjSales = projectedCnpjSales * conservativeFactor
+    const conservativeTotalSales = projectedTotalSales * conservativeFactor
+    const conservativeTotalCommission = projectedTotalCommission * conservativeFactor
+
+    const optimisticCpfSales = projectedCpfSales * optimisticFactor
+    const optimisticCnpjSales = projectedCnpjSales * optimisticFactor
+    const optimisticTotalSales = projectedTotalSales * optimisticFactor
+    const optimisticTotalCommission = projectedTotalCommission * optimisticFactor
+
     const projectedClinicSales = clinicSales * projectionFactor
+    const conservativeClinicSales = projectedClinicSales * conservativeFactor
+    const optimisticClinicSales = projectedClinicSales * optimisticFactor
     const clinicProgress = clinicTarget > 0 ? Math.min((clinicSales / clinicTarget) * 100, 100) : 0
     const clinicRemaining = Math.max(clinicTarget - clinicSales, 0)
     const clinicDailyCurrent = clinicSales / currentDay
@@ -5850,10 +5865,20 @@ export default function VetWorkspaceBeatrizV28() {
       projectedCpfCommission,
       projectedCnpjCommission,
       projectedTotalCommission,
+      conservativeCpfSales,
+      conservativeCnpjSales,
+      conservativeTotalSales,
+      conservativeTotalCommission,
+      optimisticCpfSales,
+      optimisticCnpjSales,
+      optimisticTotalSales,
+      optimisticTotalCommission,
       clinicSales,
       clinicTarget,
       hasClinicSales,
       projectedClinicSales,
+      conservativeClinicSales,
+      optimisticClinicSales,
       clinicProgress,
       clinicRemaining,
       clinicDailyCurrent,
@@ -12417,6 +12442,74 @@ export default function VetWorkspaceBeatrizV28() {
                     </div>
                   </div>
                 </div>
+
+                <div className="mt-4 pt-4 border-t border-pink-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div>
+                      <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-stone-400">Faixa de cenários</div>
+                      <p className="text-[9px] text-stone-400 mt-0.5">Uma margem simples de ±15% sobre o ritmo atual — não é garantia do fechamento.</p>
+                    </div>
+                    <span className="text-[9px] font-bold text-stone-400 bg-stone-50 border border-stone-200 rounded-full px-2.5 py-1">
+                      Conservador • Atual • Otimista
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="rounded-2xl border border-stone-200 bg-stone-50/80 p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-500">Conservador</span>
+                        <span className="text-[9px] font-bold text-stone-400">−15%</span>
+                      </div>
+                      <div className="text-lg font-black text-stone-800 mt-2">
+                        {commissionMetrics.hasCurrentSales ? formatCommissionCurrency(commissionMetrics.conservativeTotalSales) : '—'}
+                      </div>
+                      <div className="text-[9px] text-stone-500 mt-1">
+                        Comissão: {commissionMetrics.hasCurrentSales ? formatCommissionCurrency(commissionMetrics.conservativeTotalCommission) : '—'}
+                      </div>
+                      {commissionMetrics.cpfTarget > 0 && commissionMetrics.hasCpfSales && (
+                        <div className={`text-[9px] font-extrabold mt-2 ${commissionMetrics.conservativeCpfSales >= commissionMetrics.cpfTarget ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          Meta CPF: {commissionMetrics.conservativeCpfSales >= commissionMetrics.cpfTarget ? 'bate ✓' : 'fica abaixo'}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 ring-1 ring-sky-100">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[9px] font-extrabold uppercase tracking-wider text-sky-700">Ritmo atual</span>
+                        <span className="text-[9px] font-bold text-sky-500">base</span>
+                      </div>
+                      <div className="text-lg font-black text-sky-800 mt-2">
+                        {commissionMetrics.hasCurrentSales ? formatCommissionCurrency(commissionMetrics.projectedTotalSales) : '—'}
+                      </div>
+                      <div className="text-[9px] text-stone-500 mt-1">
+                        Comissão: {commissionMetrics.hasCurrentSales ? formatCommissionCurrency(commissionMetrics.projectedTotalCommission) : '—'}
+                      </div>
+                      {commissionMetrics.cpfTarget > 0 && commissionMetrics.hasCpfSales && (
+                        <div className={`text-[9px] font-extrabold mt-2 ${commissionMetrics.projectedCpfSales >= commissionMetrics.cpfTarget ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          Meta CPF: {commissionMetrics.projectedCpfSales >= commissionMetrics.cpfTarget ? 'bate ✓' : 'fica abaixo'}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">Otimista</span>
+                        <span className="text-[9px] font-bold text-emerald-600">+15%</span>
+                      </div>
+                      <div className="text-lg font-black text-emerald-800 mt-2">
+                        {commissionMetrics.hasCurrentSales ? formatCommissionCurrency(commissionMetrics.optimisticTotalSales) : '—'}
+                      </div>
+                      <div className="text-[9px] text-stone-500 mt-1">
+                        Comissão: {commissionMetrics.hasCurrentSales ? formatCommissionCurrency(commissionMetrics.optimisticTotalCommission) : '—'}
+                      </div>
+                      {commissionMetrics.cpfTarget > 0 && commissionMetrics.hasCpfSales && (
+                        <div className={`text-[9px] font-extrabold mt-2 ${commissionMetrics.optimisticCpfSales >= commissionMetrics.cpfTarget ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          Meta CPF: {commissionMetrics.optimisticCpfSales >= commissionMetrics.cpfTarget ? 'bate ✓' : 'fica abaixo'}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className="bg-white border border-stone-200 rounded-3xl p-5 shadow-xs">
@@ -12823,6 +12916,67 @@ export default function VetWorkspaceBeatrizV28() {
                       {clinicHistoricalAverage > 0 ? formatCommissionCurrency(clinicHistoricalAverage) : '—'}
                     </div>
                     <div className="text-[9px] text-stone-400 mt-1">Usa os meses anteriores preenchidos ou já fechados.</div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-violet-100 bg-gradient-to-r from-stone-50 via-violet-50/40 to-emerald-50/40 p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div>
+                      <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-violet-600">Cenários de fechamento</div>
+                      <p className="text-[9px] text-stone-400 mt-0.5">Margem de ±15% sobre a projeção no ritmo atual.</p>
+                    </div>
+                    {commissionMetrics.clinicTarget > 0 && commissionMetrics.hasClinicSales && (
+                      <span className="text-[9px] font-bold text-stone-500">
+                        Meta: {formatCommissionCurrency(commissionMetrics.clinicTarget)}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="rounded-xl bg-white/80 border border-stone-200 p-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-500">Conservador</span>
+                        <span className="text-[9px] font-bold text-stone-400">−15%</span>
+                      </div>
+                      <div className="text-lg font-black text-stone-800 mt-1.5">
+                        {commissionMetrics.hasClinicSales ? formatCommissionCurrency(commissionMetrics.conservativeClinicSales) : '—'}
+                      </div>
+                      {commissionMetrics.clinicTarget > 0 && commissionMetrics.hasClinicSales && (
+                        <div className={`text-[9px] font-extrabold mt-1.5 ${commissionMetrics.conservativeClinicSales >= commissionMetrics.clinicTarget ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          {commissionMetrics.conservativeClinicSales >= commissionMetrics.clinicTarget ? 'Bate a meta ✓' : 'Abaixo da meta'}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-xl bg-white border border-violet-200 p-3.5 ring-1 ring-violet-100">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[9px] font-extrabold uppercase tracking-wider text-violet-700">Ritmo atual</span>
+                        <span className="text-[9px] font-bold text-violet-500">base</span>
+                      </div>
+                      <div className="text-lg font-black text-violet-800 mt-1.5">
+                        {commissionMetrics.hasClinicSales ? formatCommissionCurrency(commissionMetrics.projectedClinicSales) : '—'}
+                      </div>
+                      {commissionMetrics.clinicTarget > 0 && commissionMetrics.hasClinicSales && (
+                        <div className={`text-[9px] font-extrabold mt-1.5 ${commissionMetrics.projectedClinicSales >= commissionMetrics.clinicTarget ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          {commissionMetrics.projectedClinicSales >= commissionMetrics.clinicTarget ? 'Bate a meta ✓' : 'Abaixo da meta'}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-xl bg-white/80 border border-emerald-200 p-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">Otimista</span>
+                        <span className="text-[9px] font-bold text-emerald-600">+15%</span>
+                      </div>
+                      <div className="text-lg font-black text-emerald-800 mt-1.5">
+                        {commissionMetrics.hasClinicSales ? formatCommissionCurrency(commissionMetrics.optimisticClinicSales) : '—'}
+                      </div>
+                      {commissionMetrics.clinicTarget > 0 && commissionMetrics.hasClinicSales && (
+                        <div className={`text-[9px] font-extrabold mt-1.5 ${commissionMetrics.optimisticClinicSales >= commissionMetrics.clinicTarget ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          {commissionMetrics.optimisticClinicSales >= commissionMetrics.clinicTarget ? 'Bate a meta ✓' : 'Abaixo da meta'}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 
