@@ -4080,7 +4080,7 @@ export default function VetWorkspaceBeatrizV28() {
     setIsMounted(true)
   }, [])
 
-  const [activeTab, setActiveTab] = useState<'painel' | 'estudos' | 'pacientes' | 'calculadora' | 'bsa' | 'ia' | 'condolencias' | 'tarefas' | 'calendario' | 'financas' | 'comissoes' | 'wishlist' | 'clinicas' | 'especialistas' | 'pessoal' | 'labref' | 'protocolos' | 'nadir' | 'extravasamento' | 'ajustes' | 'funcaorganica' | 'toxicidadevcog' | 'interacoesonco' | 'posquimio' | 'histologia' | 'nutricaoenergia' | 'nutricaoecc' | 'nutricaotoxicos' | 'nutricaodieta' | 'receitas'>('painel')
+  const [activeTab, setActiveTab] = useState<'painel' | 'estudos' | 'pacientes' | 'calculadora' | 'bsa' | 'ia' | 'condolencias' | 'tarefas' | 'calendario' | 'financas' | 'comissoes' | 'clinicaprojecao' | 'wishlist' | 'clinicas' | 'especialistas' | 'pessoal' | 'labref' | 'protocolos' | 'nadir' | 'extravasamento' | 'ajustes' | 'funcaorganica' | 'toxicidadevcog' | 'interacoesonco' | 'posquimio' | 'histologia' | 'nutricaoenergia' | 'nutricaoecc' | 'nutricaotoxicos' | 'nutricaodieta' | 'receitas'>('painel')
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isPersonalSidebarOpen, setIsPersonalSidebarOpen] = useState(true)
   const [saveStatus, setSaveStatus] = useState('Sincronizado')
@@ -9127,6 +9127,9 @@ export default function VetWorkspaceBeatrizV28() {
           <button onClick={() => setActiveTab('comissoes')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'comissoes' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
             <Activity className="w-4 h-4" /> Projeção de Comissões
           </button>
+          <button onClick={() => setActiveTab('clinicaprojecao')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'clinicaprojecao' ? 'bg-violet-500 text-white shadow-sm' : 'text-violet-900/70 hover:bg-violet-50'}`}>
+            <Activity className="w-4 h-4" /> Projeção da Clínica
+          </button>
 
           <button onClick={() => setActiveTab('receitas')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'receitas' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
             <FileText className="w-4 h-4" /> Receitas Veterinárias 🧾
@@ -12247,7 +12250,7 @@ export default function VetWorkspaceBeatrizV28() {
                         Nenhum fechamento salvo ainda.
                       </div>
                     ) : commissionClosedMonths.slice(0, 12).map(item => (
-                      <div key={item.id} className="grid grid-cols-1 md:grid-cols-[1fr_0.72fr_0.72fr_0.78fr_0.95fr_0.9fr] gap-2 items-center rounded-xl border border-stone-100 bg-stone-50/70 px-3 py-3">
+                      <div key={item.id} className="grid grid-cols-1 md:grid-cols-[1.05fr_0.8fr_0.8fr_0.9fr_0.95fr] gap-2 items-center rounded-xl border border-stone-100 bg-stone-50/70 px-3 py-3">
                         <div>
                           <div className="text-[9px] uppercase tracking-wider font-extrabold text-stone-400">Mês</div>
                           <div className="text-[11px] font-black text-stone-800 mt-0.5 capitalize">{formatCommissionMonth(item.month)}</div>
@@ -12263,15 +12266,6 @@ export default function VetWorkspaceBeatrizV28() {
                         <div>
                           <div className="text-[9px] uppercase tracking-wider font-extrabold text-stone-400">CNPJ 2,5%</div>
                           <div className="text-[11px] font-black text-amber-700 mt-0.5">{formatCommissionCurrency(item.cnpjCommission)}</div>
-                        </div>
-                        <div>
-                          <div className="text-[9px] uppercase tracking-wider font-extrabold text-stone-400">Clínica</div>
-                          <div className="text-[11px] font-black text-violet-700 mt-0.5">{item.clinicSales > 0 ? formatCommissionCurrency(item.clinicSales) : '—'}</div>
-                          {item.clinicTarget > 0 && (
-                            <div className={`text-[8px] font-bold mt-0.5 ${item.clinicTargetMet ? 'text-emerald-600' : 'text-amber-600'}`}>
-                              {item.clinicTargetMet ? 'meta batida' : `meta ${formatCommissionCurrency(item.clinicTarget)}`}
-                            </div>
-                          )}
                         </div>
                         <div>
                           <div className="text-[9px] uppercase tracking-wider font-extrabold text-stone-400">Total recebido</div>
@@ -12384,269 +12378,6 @@ export default function VetWorkspaceBeatrizV28() {
                   <span>•</span>
                   <span>Projeção linear = média diária atual × dias do mês</span>
                 </div>
-              </div>
-
-              <div className="bg-white border border-violet-100 rounded-3xl p-5 md:p-6 shadow-xs space-y-5">
-                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                  <div>
-                    <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-violet-500">Desempenho da clínica</div>
-                    <h3 className="text-base font-black text-violet-950 mt-1">Meta e projeção do faturamento da clínica</h3>
-                    <p className="text-[10px] text-stone-400 mt-1 max-w-2xl">
-                      Informe quanto a clínica acumulou até hoje. O sistema projeta o fechamento do mês e compara com os meses anteriores.
-                    </p>
-                  </div>
-                  <div className={`rounded-full border px-3 py-1.5 text-[9px] font-extrabold ${
-                    commissionMetrics.clinicTarget > 0
-                      ? commissionMetrics.clinicTargetOnTrack
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                        : 'bg-amber-50 border-amber-200 text-amber-700'
-                      : 'bg-stone-50 border-stone-200 text-stone-400'
-                  }`}>
-                    {commissionMetrics.clinicTarget > 0
-                      ? commissionMetrics.clinicTargetOnTrack ? 'No ritmo da meta ✓' : 'Meta pede aceleração'
-                      : 'Meta ainda não informada'}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <label className="space-y-1.5">
-                    <span className="text-[10px] font-extrabold text-violet-700">Valor acumulado da clínica hoje</span>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={commissionProjection.clinicSales}
-                      onChange={(e) => {
-                        lastLocalMutationRef.current = Date.now()
-                        setCommissionProjection(prev => ({ ...prev, clinicSales: e.target.value }))
-                      }}
-                      placeholder="Digite o faturamento acumulado"
-                      className="w-full bg-violet-50/50 border border-violet-200 rounded-xl px-3.5 py-3 text-sm font-bold text-violet-950 focus:outline-none focus:border-violet-400"
-                    />
-                    <span className="text-[9px] text-stone-400">Valor total da clínica acumulado até o dia informado.</span>
-                  </label>
-
-                  <label className="space-y-1.5">
-                    <span className="text-[10px] font-extrabold text-fuchsia-700">Meta mensal da clínica</span>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={commissionProjection.clinicTarget}
-                      onChange={(e) => {
-                        lastLocalMutationRef.current = Date.now()
-                        setCommissionProjection(prev => ({ ...prev, clinicTarget: e.target.value }))
-                      }}
-                      placeholder="Ex.: 200000"
-                      className="w-full bg-fuchsia-50/50 border border-fuchsia-200 rounded-xl px-3.5 py-3 text-sm font-bold text-fuchsia-950 focus:outline-none focus:border-fuchsia-400"
-                    />
-                    <span className="text-[9px] text-stone-400">
-                      {commissionMetrics.clinicTarget > 0
-                        ? `${commissionMetrics.clinicProgress.toFixed(0)}% da meta atingido • faltam ${formatCommissionCurrency(commissionMetrics.clinicRemaining)}`
-                        : 'Digite a meta definida pela clínica para acompanhar o ritmo.'}
-                    </span>
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded-2xl bg-violet-50/70 border border-violet-100 p-4">
-                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-violet-600">Clínica hoje</div>
-                    <div className="text-xl font-black text-violet-800 mt-1">
-                      {commissionMetrics.hasClinicSales ? formatCommissionCurrency(commissionMetrics.clinicSales) : '—'}
-                    </div>
-                  </div>
-                  <div className="rounded-2xl bg-sky-50/70 border border-sky-100 p-4">
-                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-sky-600">Projeção no fechamento</div>
-                    <div className="text-xl font-black text-sky-800 mt-1">
-                      {commissionMetrics.hasClinicSales ? formatCommissionCurrency(commissionMetrics.projectedClinicSales) : '—'}
-                    </div>
-                    {commissionMetrics.clinicTarget > 0 && commissionMetrics.hasClinicSales && (
-                      <div className="text-[9px] text-stone-500 mt-1">
-                        {commissionMetrics.clinicTargetOnTrack
-                          ? `Projeção acima da meta em ${formatCommissionCurrency(Math.max(commissionMetrics.projectedClinicSales - commissionMetrics.clinicTarget, 0))}`
-                          : `Projeção abaixo da meta em ${formatCommissionCurrency(Math.max(commissionMetrics.clinicTarget - commissionMetrics.projectedClinicSales, 0))}`}
-                      </div>
-                    )}
-                  </div>
-                  <div className="rounded-2xl bg-stone-50 border border-stone-200 p-4">
-                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-500">Média mensal anterior</div>
-                    <div className="text-xl font-black text-stone-800 mt-1">
-                      {clinicHistoricalAverage > 0 ? formatCommissionCurrency(clinicHistoricalAverage) : '—'}
-                    </div>
-                    <div className="text-[9px] text-stone-400 mt-1">Usa os meses anteriores preenchidos ou já fechados.</div>
-                  </div>
-                </div>
-
-                {commissionMetrics.clinicTarget > 0 && (
-                  <div className="rounded-2xl border border-violet-100 bg-violet-50/30 p-4">
-                    <div className="flex flex-wrap justify-between gap-2 text-[10px]">
-                      <span className="font-extrabold text-violet-800">
-                        {commissionMetrics.clinicTargetOnTrack ? '✓ Mantendo o ritmo atual, a clínica tende a bater a meta.' : '↗ Mantendo o ritmo atual, a clínica ainda fica abaixo da meta.'}
-                      </span>
-                      <span className="font-bold text-stone-500">Meta: {formatCommissionCurrency(commissionMetrics.clinicTarget)}</span>
-                    </div>
-                    <div className="h-2 bg-white border border-violet-100 rounded-full overflow-hidden mt-3">
-                      <div className="h-full bg-violet-500 rounded-full transition-all" style={{ width: `${commissionMetrics.clinicProgress}%` }} />
-                    </div>
-                    <div className="text-[9px] text-stone-500 mt-2">
-                      {commissionMetrics.remainingDays > 0 && commissionMetrics.clinicRemaining > 0
-                        ? `Para atingir a meta, a clínica precisa fazer em média ${formatCommissionCurrency(commissionMetrics.clinicDailyNeeded)} por dia nos ${commissionMetrics.remainingDays} dias restantes.`
-                        : commissionMetrics.clinicRemaining <= 0
-                          ? 'A meta da clínica já foi atingida.'
-                          : 'O mês está no último dia informado.'}
-                    </div>
-                  </div>
-                )}
-
-                <div className="rounded-2xl bg-stone-950 text-white p-4 md:p-5 overflow-hidden">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                    <div>
-                      <div className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-violet-300">Evolução mensal da clínica</div>
-                      <div className="text-xs font-bold mt-1">Últimos meses + projeção atual</div>
-                    </div>
-                    {clinicHistoricalAverage > 0 && (
-                      <div className="text-[9px] text-stone-400">
-                        Média histórica: <span className="font-extrabold text-white">{formatCommissionCurrency(clinicHistoricalAverage)}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {clinicHistorySeries.length > 0 ? (() => {
-                    const width = 760
-                    const height = 250
-                    const left = 64
-                    const right = 20
-                    const top = 18
-                    const bottom = 52
-                    const chartWidth = width - left - right
-                    const chartHeight = height - top - bottom
-                    const maxRaw = Math.max(
-                      ...clinicHistorySeries.map(item => Math.max(item.value, item.target || 0)),
-                      commissionMetrics.clinicTarget || 0,
-                      100
-                    )
-                    const maxValue = Math.max(100, Math.ceil((maxRaw * 1.15) / 10000) * 10000)
-                    const y = (value: number) => top + chartHeight - (Math.max(0, value) / maxValue) * chartHeight
-                    const slot = chartWidth / Math.max(clinicHistorySeries.length, 1)
-                    const barWidth = Math.min(74, slot * 0.54)
-                    const ticks = [0, 0.5, 1]
-
-                    return (
-                      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="Gráfico mensal de faturamento da clínica">
-                        {ticks.map(tick => {
-                          const value = maxValue * tick
-                          const yy = y(value)
-                          return (
-                            <g key={`clinic-y-${tick}`}>
-                              <line x1={left} y1={yy} x2={width - right} y2={yy} stroke="#292524" strokeWidth="1" />
-                              <text x={left - 10} y={yy + 4} fill="#a8a29e" fontSize="10" textAnchor="end">
-                                {value >= 1000 ? `R$${Math.round(value / 1000)}k` : `R$${Math.round(value)}`}
-                              </text>
-                            </g>
-                          )
-                        })}
-                        {clinicHistorySeries.map((item, index) => {
-                          const center = left + slot * index + slot / 2
-                          const barTop = y(item.value)
-                          const barHeight = top + chartHeight - barTop
-                          const monthLabel = formatCommissionMonth(item.month).split(' de ')[0].slice(0, 3)
-                          return (
-                            <g key={`${item.month}-${index}`}>
-                              <rect
-                                x={center - barWidth / 2}
-                                y={barTop}
-                                width={barWidth}
-                                height={Math.max(barHeight, 1)}
-                                rx="8"
-                                fill={item.projected ? '#c4b5fd' : '#7dd3fc'}
-                                opacity={item.projected ? 0.95 : 0.82}
-                              />
-                              {item.target > 0 && (
-                                <line
-                                  x1={center - barWidth / 2 - 5}
-                                  x2={center + barWidth / 2 + 5}
-                                  y1={y(item.target)}
-                                  y2={y(item.target)}
-                                  stroke="#f9a8d4"
-                                  strokeWidth="2"
-                                  strokeDasharray="4 3"
-                                />
-                              )}
-                              <text x={center} y={height - 27} fill="#d6d3d1" fontSize="10" textAnchor="middle">{monthLabel}</text>
-                              <text x={center} y={height - 13} fill={item.projected ? '#ddd6fe' : '#a8a29e'} fontSize="8" textAnchor="middle">
-                                {item.projected ? 'projeção' : 'fechado'}
-                              </text>
-                            </g>
-                          )
-                        })}
-                      </svg>
-                    )
-                  })() : (
-                    <div className="rounded-xl border border-dashed border-stone-700 p-6 text-center text-[10px] text-stone-500">
-                      Preencha os dois meses anteriores ou o valor atual da clínica para formar o gráfico.
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap gap-4 mt-2 text-[9px] text-stone-400">
-                    <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded bg-sky-300" /> mês fechado</span>
-                    <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded bg-violet-300" /> projeção atual</span>
-                    <span className="flex items-center gap-1.5"><span className="w-3 border-t-2 border-dashed border-pink-300" /> meta</span>
-                  </div>
-                </div>
-
-                <details className="group rounded-2xl border border-violet-100 overflow-hidden">
-                  <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between gap-3 bg-violet-50/30">
-                    <div>
-                      <div className="text-[10px] font-extrabold text-violet-800">Alimentar meses anteriores da clínica</div>
-                      <div className="text-[9px] text-stone-400 mt-0.5">Já deixei os 2 meses anteriores prontos para ela preencher.</div>
-                    </div>
-                    <span className="text-xs font-extrabold text-violet-500 group-open:rotate-180 transition-transform">⌄</span>
-                  </summary>
-
-                  <div className="p-4 border-t border-violet-100 space-y-3">
-                    <div className="space-y-2">
-                      {commissionProjection.clinicHistory.map(item => (
-                        <div key={item.id} className="grid grid-cols-1 sm:grid-cols-[0.8fr_1.4fr_auto] gap-2 items-end">
-                          <label className="space-y-1">
-                            <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Mês</span>
-                            <input
-                              type="month"
-                              value={item.month}
-                              onChange={(e) => updateClinicHistory(item.id, 'month', e.target.value)}
-                              className="w-full bg-white border border-violet-200 rounded-xl px-3 py-2.5 text-xs font-bold text-violet-950 focus:outline-none"
-                            />
-                          </label>
-                          <label className="space-y-1">
-                            <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Fechamento da clínica</span>
-                            <input
-                              type="text"
-                              inputMode="decimal"
-                              value={item.clinicSales}
-                              onChange={(e) => updateClinicHistory(item.id, 'clinicSales', e.target.value)}
-                              placeholder="Digite o valor fechado"
-                              className="w-full bg-white border border-sky-200 rounded-xl px-3 py-2.5 text-xs font-bold text-sky-900 focus:outline-none"
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => removeClinicHistoryMonth(item.id)}
-                            disabled={commissionProjection.clinicHistory.length <= 2}
-                            className="h-10 w-10 rounded-xl text-stone-400 hover:text-red-500 hover:bg-red-50 flex items-center justify-center disabled:opacity-25"
-                            title="Excluir mês"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={addClinicHistoryMonth}
-                      disabled={commissionProjection.clinicHistory.length >= 6}
-                      className="px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 border border-violet-200 text-[10px] font-extrabold text-violet-700 disabled:opacity-40"
-                    >
-                      + Adicionar outro mês
-                    </button>
-                  </div>
-                </details>
               </div>
 
               <div className="bg-white/95 border border-pink-100 rounded-3xl p-5 md:p-6 shadow-xs">
@@ -12955,12 +12686,367 @@ export default function VetWorkspaceBeatrizV28() {
               </details>
 
               <div className="text-[9px] text-stone-400 px-1 leading-relaxed">
-                *As projeções de vendas, comissões e faturamento da clínica são estimativas lineares baseadas no ritmo médio até o dia informado. Elas não garantem o resultado final: dias mais fortes ou mais fracos, sazonalidade e mudança no volume de internações podem alterar o fechamento do mês.
+                *As projeções de vendas e comissões são estimativas lineares baseadas no ritmo médio até o dia informado. Elas não garantem o resultado final: dias mais fortes ou mais fracos e mudanças no volume de vendas podem alterar o fechamento do mês.
               </div>
             </div>
           )}
 
-          {activeTab === 'financas' && (
+                    {activeTab === 'clinicaprojecao' && (
+            <div className="max-w-6xl mx-auto space-y-6">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-violet-500">Desempenho mensal</span>
+                    <span className="text-[9px] font-bold text-violet-700 bg-violet-50 border border-violet-200 rounded-full px-2 py-0.5">Faturamento • Meta • Histórico</span>
+                  </div>
+                  <h2 className="text-2xl font-extrabold text-violet-950">Projeção da Clínica</h2>
+                  <p className="text-xs text-stone-400 mt-1 max-w-2xl">
+                    Acompanhe o faturamento acumulado da clínica, a meta do mês, a projeção de fechamento e a evolução dos meses anteriores.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-end gap-2 bg-white border border-violet-100 rounded-2xl p-3 shadow-xs">
+                  <label className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">
+                    Mês analisado
+                    <input
+                      type="month"
+                      value={commissionProjection.month}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        const [yearRaw, monthRaw] = value.split('-')
+                        const year = Number(yearRaw)
+                        const month = Number(monthRaw)
+                        const days = year && month ? new Date(year, month, 0).getDate() : commissionMetrics.totalDays
+                        lastLocalMutationRef.current = Date.now()
+                        setCommissionProjection(prev => ({ ...prev, month: value, totalDays: days, currentDay: Math.min(prev.currentDay, days) }))
+                      }}
+                      className="mt-1 block bg-violet-50/50 border border-violet-200 rounded-xl px-3 py-2 text-xs font-bold text-violet-950 focus:outline-none"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const days = new Date(currentYear, currentMonth + 1, 0).getDate()
+                      lastLocalMutationRef.current = Date.now()
+                      setCommissionProjection(prev => ({ ...prev, month: currentFinanceMonthKey, currentDay: currentDayNum, totalDays: days }))
+                    }}
+                    className="h-9 px-3 rounded-xl bg-violet-50 hover:bg-violet-100 border border-violet-200 text-[10px] font-extrabold text-violet-700"
+                  >
+                    Usar hoje
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white border border-violet-100 rounded-3xl p-5 md:p-6 shadow-xs space-y-5">
+                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-violet-500">Desempenho da clínica</div>
+                    <h3 className="text-base font-black text-violet-950 mt-1">Meta e projeção do faturamento da clínica</h3>
+                    <p className="text-[10px] text-stone-400 mt-1 max-w-2xl">
+                      Informe quanto a clínica acumulou até hoje. O sistema projeta o fechamento do mês e compara com os meses anteriores.
+                    </p>
+                  </div>
+                  <div className={`rounded-full border px-3 py-1.5 text-[9px] font-extrabold ${
+                    commissionMetrics.clinicTarget > 0
+                      ? commissionMetrics.clinicTargetOnTrack
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                        : 'bg-amber-50 border-amber-200 text-amber-700'
+                      : 'bg-stone-50 border-stone-200 text-stone-400'
+                  }`}>
+                    {commissionMetrics.clinicTarget > 0
+                      ? commissionMetrics.clinicTargetOnTrack ? 'No ritmo da meta ✓' : 'Meta pede aceleração'
+                      : 'Meta ainda não informada'}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <label className="space-y-1.5">
+                    <span className="text-[10px] font-extrabold text-violet-700">Valor acumulado da clínica hoje</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={commissionProjection.clinicSales}
+                      onChange={(e) => {
+                        lastLocalMutationRef.current = Date.now()
+                        setCommissionProjection(prev => ({ ...prev, clinicSales: e.target.value }))
+                      }}
+                      placeholder="Digite o faturamento acumulado"
+                      className="w-full bg-violet-50/50 border border-violet-200 rounded-xl px-3.5 py-3 text-sm font-bold text-violet-950 focus:outline-none focus:border-violet-400"
+                    />
+                    <span className="text-[9px] text-stone-400">Valor total da clínica acumulado até o dia informado.</span>
+                  </label>
+
+                  <label className="space-y-1.5">
+                    <span className="text-[10px] font-extrabold text-fuchsia-700">Meta mensal da clínica</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={commissionProjection.clinicTarget}
+                      onChange={(e) => {
+                        lastLocalMutationRef.current = Date.now()
+                        setCommissionProjection(prev => ({ ...prev, clinicTarget: e.target.value }))
+                      }}
+                      placeholder="Ex.: 200000"
+                      className="w-full bg-fuchsia-50/50 border border-fuchsia-200 rounded-xl px-3.5 py-3 text-sm font-bold text-fuchsia-950 focus:outline-none focus:border-fuchsia-400"
+                    />
+                    <span className="text-[9px] text-stone-400">
+                      {commissionMetrics.clinicTarget > 0
+                        ? `${commissionMetrics.clinicProgress.toFixed(0)}% da meta atingido • faltam ${formatCommissionCurrency(commissionMetrics.clinicRemaining)}`
+                        : 'Digite a meta definida pela clínica para acompanhar o ritmo.'}
+                    </span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="rounded-2xl bg-violet-50/70 border border-violet-100 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-violet-600">Clínica hoje</div>
+                    <div className="text-xl font-black text-violet-800 mt-1">
+                      {commissionMetrics.hasClinicSales ? formatCommissionCurrency(commissionMetrics.clinicSales) : '—'}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-sky-50/70 border border-sky-100 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-sky-600">Projeção no fechamento</div>
+                    <div className="text-xl font-black text-sky-800 mt-1">
+                      {commissionMetrics.hasClinicSales ? formatCommissionCurrency(commissionMetrics.projectedClinicSales) : '—'}
+                    </div>
+                    {commissionMetrics.clinicTarget > 0 && commissionMetrics.hasClinicSales && (
+                      <div className="text-[9px] text-stone-500 mt-1">
+                        {commissionMetrics.clinicTargetOnTrack
+                          ? `Projeção acima da meta em ${formatCommissionCurrency(Math.max(commissionMetrics.projectedClinicSales - commissionMetrics.clinicTarget, 0))}`
+                          : `Projeção abaixo da meta em ${formatCommissionCurrency(Math.max(commissionMetrics.clinicTarget - commissionMetrics.projectedClinicSales, 0))}`}
+                      </div>
+                    )}
+                  </div>
+                  <div className="rounded-2xl bg-stone-50 border border-stone-200 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-500">Média mensal anterior</div>
+                    <div className="text-xl font-black text-stone-800 mt-1">
+                      {clinicHistoricalAverage > 0 ? formatCommissionCurrency(clinicHistoricalAverage) : '—'}
+                    </div>
+                    <div className="text-[9px] text-stone-400 mt-1">Usa os meses anteriores preenchidos ou já fechados.</div>
+                  </div>
+                </div>
+
+                {commissionMetrics.clinicTarget > 0 && (
+                  <div className="rounded-2xl border border-violet-100 bg-violet-50/30 p-4">
+                    <div className="flex flex-wrap justify-between gap-2 text-[10px]">
+                      <span className="font-extrabold text-violet-800">
+                        {commissionMetrics.clinicTargetOnTrack ? '✓ Mantendo o ritmo atual, a clínica tende a bater a meta.' : '↗ Mantendo o ritmo atual, a clínica ainda fica abaixo da meta.'}
+                      </span>
+                      <span className="font-bold text-stone-500">Meta: {formatCommissionCurrency(commissionMetrics.clinicTarget)}</span>
+                    </div>
+                    <div className="h-2 bg-white border border-violet-100 rounded-full overflow-hidden mt-3">
+                      <div className="h-full bg-violet-500 rounded-full transition-all" style={{ width: `${commissionMetrics.clinicProgress}%` }} />
+                    </div>
+                    <div className="text-[9px] text-stone-500 mt-2">
+                      {commissionMetrics.remainingDays > 0 && commissionMetrics.clinicRemaining > 0
+                        ? `Para atingir a meta, a clínica precisa fazer em média ${formatCommissionCurrency(commissionMetrics.clinicDailyNeeded)} por dia nos ${commissionMetrics.remainingDays} dias restantes.`
+                        : commissionMetrics.clinicRemaining <= 0
+                          ? 'A meta da clínica já foi atingida.'
+                          : 'O mês está no último dia informado.'}
+                    </div>
+                  </div>
+                )}
+
+                <div className="rounded-2xl bg-stone-950 text-white p-4 md:p-5 overflow-hidden">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                      <div className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-violet-300">Evolução mensal da clínica</div>
+                      <div className="text-xs font-bold mt-1">Últimos meses + projeção atual</div>
+                    </div>
+                    {clinicHistoricalAverage > 0 && (
+                      <div className="text-[9px] text-stone-400">
+                        Média histórica: <span className="font-extrabold text-white">{formatCommissionCurrency(clinicHistoricalAverage)}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {clinicHistorySeries.length > 0 ? (() => {
+                    const width = 760
+                    const height = 250
+                    const left = 64
+                    const right = 20
+                    const top = 18
+                    const bottom = 52
+                    const chartWidth = width - left - right
+                    const chartHeight = height - top - bottom
+                    const maxRaw = Math.max(
+                      ...clinicHistorySeries.map(item => Math.max(item.value, item.target || 0)),
+                      commissionMetrics.clinicTarget || 0,
+                      100
+                    )
+                    const maxValue = Math.max(100, Math.ceil((maxRaw * 1.15) / 10000) * 10000)
+                    const y = (value: number) => top + chartHeight - (Math.max(0, value) / maxValue) * chartHeight
+                    const slot = chartWidth / Math.max(clinicHistorySeries.length, 1)
+                    const barWidth = Math.min(74, slot * 0.54)
+                    const ticks = [0, 0.5, 1]
+
+                    return (
+                      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="Gráfico mensal de faturamento da clínica">
+                        {ticks.map(tick => {
+                          const value = maxValue * tick
+                          const yy = y(value)
+                          return (
+                            <g key={`clinic-y-${tick}`}>
+                              <line x1={left} y1={yy} x2={width - right} y2={yy} stroke="#292524" strokeWidth="1" />
+                              <text x={left - 10} y={yy + 4} fill="#a8a29e" fontSize="10" textAnchor="end">
+                                {value >= 1000 ? `R$${Math.round(value / 1000)}k` : `R$${Math.round(value)}`}
+                              </text>
+                            </g>
+                          )
+                        })}
+                        {clinicHistorySeries.map((item, index) => {
+                          const center = left + slot * index + slot / 2
+                          const barTop = y(item.value)
+                          const barHeight = top + chartHeight - barTop
+                          const monthLabel = formatCommissionMonth(item.month).split(' de ')[0].slice(0, 3)
+                          return (
+                            <g key={`${item.month}-${index}`}>
+                              <rect
+                                x={center - barWidth / 2}
+                                y={barTop}
+                                width={barWidth}
+                                height={Math.max(barHeight, 1)}
+                                rx="8"
+                                fill={item.projected ? '#c4b5fd' : '#7dd3fc'}
+                                opacity={item.projected ? 0.95 : 0.82}
+                              />
+                              {item.target > 0 && (
+                                <line
+                                  x1={center - barWidth / 2 - 5}
+                                  x2={center + barWidth / 2 + 5}
+                                  y1={y(item.target)}
+                                  y2={y(item.target)}
+                                  stroke="#f9a8d4"
+                                  strokeWidth="2"
+                                  strokeDasharray="4 3"
+                                />
+                              )}
+                              <text x={center} y={height - 27} fill="#d6d3d1" fontSize="10" textAnchor="middle">{monthLabel}</text>
+                              <text x={center} y={height - 13} fill={item.projected ? '#ddd6fe' : '#a8a29e'} fontSize="8" textAnchor="middle">
+                                {item.projected ? 'projeção' : 'fechado'}
+                              </text>
+                            </g>
+                          )
+                        })}
+                      </svg>
+                    )
+                  })() : (
+                    <div className="rounded-xl border border-dashed border-stone-700 p-6 text-center text-[10px] text-stone-500">
+                      Preencha os dois meses anteriores ou o valor atual da clínica para formar o gráfico.
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-4 mt-2 text-[9px] text-stone-400">
+                    <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded bg-sky-300" /> mês fechado</span>
+                    <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded bg-violet-300" /> projeção atual</span>
+                    <span className="flex items-center gap-1.5"><span className="w-3 border-t-2 border-dashed border-pink-300" /> meta</span>
+                  </div>
+                </div>
+
+                <details className="group rounded-2xl border border-violet-100 overflow-hidden">
+                  <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between gap-3 bg-violet-50/30">
+                    <div>
+                      <div className="text-[10px] font-extrabold text-violet-800">Alimentar meses anteriores da clínica</div>
+                      <div className="text-[9px] text-stone-400 mt-0.5">Já deixei os 2 meses anteriores prontos para ela preencher.</div>
+                    </div>
+                    <span className="text-xs font-extrabold text-violet-500 group-open:rotate-180 transition-transform">⌄</span>
+                  </summary>
+
+                  <div className="p-4 border-t border-violet-100 space-y-3">
+                    <div className="space-y-2">
+                      {commissionProjection.clinicHistory.map(item => (
+                        <div key={item.id} className="grid grid-cols-1 sm:grid-cols-[0.8fr_1.4fr_auto] gap-2 items-end">
+                          <label className="space-y-1">
+                            <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Mês</span>
+                            <input
+                              type="month"
+                              value={item.month}
+                              onChange={(e) => updateClinicHistory(item.id, 'month', e.target.value)}
+                              className="w-full bg-white border border-violet-200 rounded-xl px-3 py-2.5 text-xs font-bold text-violet-950 focus:outline-none"
+                            />
+                          </label>
+                          <label className="space-y-1">
+                            <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Fechamento da clínica</span>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              value={item.clinicSales}
+                              onChange={(e) => updateClinicHistory(item.id, 'clinicSales', e.target.value)}
+                              placeholder="Digite o valor fechado"
+                              className="w-full bg-white border border-sky-200 rounded-xl px-3 py-2.5 text-xs font-bold text-sky-900 focus:outline-none"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => removeClinicHistoryMonth(item.id)}
+                            disabled={commissionProjection.clinicHistory.length <= 2}
+                            className="h-10 w-10 rounded-xl text-stone-400 hover:text-red-500 hover:bg-red-50 flex items-center justify-center disabled:opacity-25"
+                            title="Excluir mês"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={addClinicHistoryMonth}
+                      disabled={commissionProjection.clinicHistory.length >= 6}
+                      className="px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 border border-violet-200 text-[10px] font-extrabold text-violet-700 disabled:opacity-40"
+                    >
+                      + Adicionar outro mês
+                    </button>
+                  </div>
+                </details>
+
+                <details className="group rounded-2xl border border-violet-100 overflow-hidden">
+                  <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between gap-3 bg-white">
+                    <div>
+                      <div className="text-[10px] font-extrabold text-violet-800">Fechamentos da clínica</div>
+                      <div className="text-[9px] text-stone-400 mt-0.5">
+                        {commissionClosedMonths.filter(item => item.clinicSales > 0).length
+                          ? `${commissionClosedMonths.filter(item => item.clinicSales > 0).length} mês(es) fechado(s) automaticamente`
+                          : 'Quando o mês fechar, o faturamento final da clínica ficará guardado aqui.'}
+                      </div>
+                    </div>
+                    <span className="text-xs font-extrabold text-violet-500 group-open:rotate-180 transition-transform">⌄</span>
+                  </summary>
+
+                  <div className="border-t border-violet-100 p-4 space-y-2">
+                    {commissionClosedMonths.filter(item => item.clinicSales > 0).length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-violet-200 bg-violet-50/30 p-4 text-center text-[10px] text-stone-400">
+                        Nenhum fechamento da clínica salvo ainda.
+                      </div>
+                    ) : commissionClosedMonths.filter(item => item.clinicSales > 0).slice(0, 12).map(item => (
+                      <div key={`clinic-close-${item.id}`} className="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-violet-100 bg-violet-50/25 p-3">
+                        <div>
+                          <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Mês</div>
+                          <div className="text-[11px] font-black text-stone-800 mt-1 capitalize">{formatCommissionMonth(item.month)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Fechamento</div>
+                          <div className="text-[11px] font-black text-violet-700 mt-1">{formatCommissionCurrency(item.clinicSales)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Meta</div>
+                          <div className="text-[11px] font-black text-fuchsia-700 mt-1">{item.clinicTarget > 0 ? formatCommissionCurrency(item.clinicTarget) : '—'}</div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Resultado</div>
+                          <div className={`text-[11px] font-black mt-1 ${item.clinicTarget > 0 ? item.clinicTargetMet ? 'text-emerald-700' : 'text-amber-700' : 'text-stone-500'}`}>
+                            {item.clinicTarget > 0 ? item.clinicTargetMet ? 'Meta batida ✓' : 'Abaixo da meta' : 'Sem meta registrada'}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              </div>
+
+            </div>
+          )}
+
+{activeTab === 'financas' && (
             <div className="max-w-4xl mx-auto space-y-6">
               <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                 <div>
