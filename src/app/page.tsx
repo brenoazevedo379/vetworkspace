@@ -9238,14 +9238,6 @@ export default function VetWorkspaceBeatrizV28() {
             </div>
           </div>
 
-          <button onClick={() => setActiveTab('condolencias')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'condolencias' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
-            <HeartHandshake className="w-4 h-4 text-pink-500" /> Mensagem de Apoio 🕊️ (7 Tipos)
-          </button>
-
-          <button onClick={() => setActiveTab('calculadora')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'calculadora' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
-            <Calculator className="w-4 h-4" /> Calculadora & Soro
-          </button>
-
           <button onClick={() => setActiveTab('bsa')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'bsa' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
             <Scale className="w-4 h-4 text-pink-500" /> Calculadora BSA & Oncológicos
           </button>
