@@ -178,6 +178,7 @@ interface CommissionDailySnapshot {
   cpfRecorded?: boolean
   cnpjRecorded?: boolean
   clinicRecorded?: boolean
+  autoCaptured?: boolean
   updatedAt: string
 }
 
@@ -5737,6 +5738,7 @@ export default function VetWorkspaceBeatrizV28() {
                   cpfRecorded: item?.cpfRecorded === true,
                   cnpjRecorded: item?.cnpjRecorded === true,
                   clinicRecorded: item?.clinicRecorded === true,
+                  autoCaptured: item?.autoCaptured === true,
                   updatedAt: String(item?.updatedAt || ''),
                 })).filter((item: CommissionDailySnapshot) => /^\d{4}-\d{2}$/.test(item.month))
               : fallback.dailySnapshots,
@@ -5827,6 +5829,12 @@ export default function VetWorkspaceBeatrizV28() {
       const baseCnpj = sameDay?.cnpjSales ?? previous?.cnpjSales ?? commissionValue(prev.cnpjSales)
       const baseClinic = sameDay?.clinicSales ?? previous?.clinicSales ?? commissionValue(prev.clinicSales)
       const parsed = value.trim() !== '' ? commissionValue(value) : null
+      const nextCpfText = field === 'cpfSales' ? value : prev.cpfSales
+      const nextCnpjText = field === 'cnpjSales' ? value : prev.cnpjSales
+      const biaPairConfirmed =
+        (field === 'cpfSales' || field === 'cnpjSales') &&
+        nextCpfText.trim() !== '' &&
+        nextCnpjText.trim() !== ''
 
       const snapshot: CommissionDailySnapshot = {
         id: sameDay?.id || `daily-${prev.month}-${day}`,
@@ -5835,9 +5843,10 @@ export default function VetWorkspaceBeatrizV28() {
         cpfSales: field === 'cpfSales' && parsed !== null ? parsed : baseCpf,
         cnpjSales: field === 'cnpjSales' && parsed !== null ? parsed : baseCnpj,
         clinicSales: field === 'clinicSales' && parsed !== null ? parsed : baseClinic,
-        cpfRecorded: Boolean(sameDay?.cpfRecorded) || (field === 'cpfSales' && parsed !== null),
-        cnpjRecorded: Boolean(sameDay?.cnpjRecorded) || (field === 'cnpjSales' && parsed !== null),
+        cpfRecorded: Boolean(sameDay?.cpfRecorded) || biaPairConfirmed,
+        cnpjRecorded: Boolean(sameDay?.cnpjRecorded) || biaPairConfirmed,
         clinicRecorded: Boolean(sameDay?.clinicRecorded) || (field === 'clinicSales' && parsed !== null),
+        autoCaptured: false,
         updatedAt: new Date().toISOString(),
       }
 
@@ -5857,6 +5866,56 @@ export default function VetWorkspaceBeatrizV28() {
       }
     })
   }
+
+  useEffect(() => {
+    setCommissionProjection(prev => {
+      if (prev.month !== currentFinanceMonthKey) return prev
+
+      const [yearRaw, monthRaw] = currentFinanceMonthKey.split('-')
+      const totalDays = new Date(Number(yearRaw), Number(monthRaw), 0).getDate()
+      const day = Math.max(1, Math.min(currentDayNum, totalDays))
+      const rows = Array.isArray(prev.dailySnapshots) ? prev.dailySnapshots : []
+      const sameDay = rows.find(item => item.month === currentFinanceMonthKey && item.day === day)
+
+      if (sameDay) return prev
+
+      const hasAnyValue =
+        prev.cpfSales.trim() !== '' ||
+        prev.cnpjSales.trim() !== '' ||
+        prev.clinicSales.trim() !== ''
+
+      if (!hasAnyValue) return prev
+
+      const previous = [...rows]
+        .filter(item => item.month === currentFinanceMonthKey && item.day < day)
+        .sort((a, b) => b.day - a.day)[0]
+
+      const snapshot: CommissionDailySnapshot = {
+        id: `daily-${currentFinanceMonthKey}-${day}`,
+        month: currentFinanceMonthKey,
+        day,
+        cpfSales: prev.cpfSales.trim() !== '' ? commissionValue(prev.cpfSales) : (previous?.cpfSales || 0),
+        cnpjSales: prev.cnpjSales.trim() !== '' ? commissionValue(prev.cnpjSales) : (previous?.cnpjSales || 0),
+        clinicSales: prev.clinicSales.trim() !== '' ? commissionValue(prev.clinicSales) : (previous?.clinicSales || 0),
+        cpfRecorded: false,
+        cnpjRecorded: false,
+        clinicRecorded: false,
+        autoCaptured: true,
+        updatedAt: new Date().toISOString(),
+      }
+
+      lastLocalMutationRef.current = Date.now()
+
+      return {
+        ...prev,
+        currentDay: day,
+        totalDays,
+        dailySnapshots: [...rows, snapshot]
+          .sort((a, b) => a.month.localeCompare(b.month) || a.day - b.day)
+          .slice(-450),
+      }
+    })
+  }, [currentFinanceMonthKey, currentDayNum])
 
   const commissionMetrics = useMemo(() => {
     const hasCpfSales = commissionProjection.cpfSales.trim() !== ''
@@ -5899,6 +5958,7 @@ export default function VetWorkspaceBeatrizV28() {
         cpfRecorded: currentExisting?.cpfRecorded,
         cnpjRecorded: currentExisting?.cnpjRecorded,
         clinicRecorded: currentExisting?.clinicRecorded,
+        autoCaptured: currentExisting?.autoCaptured,
         updatedAt: currentExisting?.updatedAt || '',
       })
     }
@@ -6129,6 +6189,13 @@ export default function VetWorkspaceBeatrizV28() {
     const currentSnapshotCount = currentMonthRows.length
     const commissionRecentCount = Math.max(cpfProjection.recentCount, cnpjProjection.recentCount)
     const clinicRecentCount = clinicProjection.recentCount
+    const todayStoredSnapshot = rawSnapshots.find(
+      item => item.month === commissionProjection.month && item.day === currentDay
+    )
+    const todayBiaConfirmed = Boolean(todayStoredSnapshot?.cpfRecorded && todayStoredSnapshot?.cnpjRecorded)
+    const todayClinicConfirmed = Boolean(todayStoredSnapshot?.clinicRecorded)
+    const todaySnapshotAutoCaptured = Boolean(todayStoredSnapshot?.autoCaptured)
+    const todaySnapshotUpdatedAt = todayStoredSnapshot?.updatedAt || ''
 
     return {
       hasCpfSales,
@@ -6197,6 +6264,10 @@ export default function VetWorkspaceBeatrizV28() {
       clinicRecentCount,
       projectionLearningActive: commissionRecentCount >= 2,
       clinicProjectionLearningActive: clinicRecentCount >= 2,
+      todayBiaConfirmed,
+      todayClinicConfirmed,
+      todaySnapshotAutoCaptured,
+      todaySnapshotUpdatedAt,
     }
   }, [commissionProjection, showValues])
 
@@ -6216,9 +6287,9 @@ export default function VetWorkspaceBeatrizV28() {
       { dayIndex: 0, label: 'Domingo', short: 'Dom' },
     ]
 
-    const selectedRows = (Array.isArray(commissionProjection.dailySnapshots) ? commissionProjection.dailySnapshots : [])
-      .filter(item => item.month === movementSelectedMonth)
-      .sort((a, b) => a.day - b.day)
+    const allSnapshots = Array.isArray(commissionProjection.dailySnapshots)
+      ? commissionProjection.dailySnapshots
+      : []
 
     const median = (values: number[]) => {
       if (!values.length) return 0
@@ -6237,63 +6308,187 @@ export default function VetWorkspaceBeatrizV28() {
       return { label: 'Alta', tone: 'emerald' }
     }
 
+    const regularityFor = (values: number[]) => {
+      if (values.length < 3) {
+        return { label: 'Amostra insuficiente', tone: 'stone', ratio: null as number | null }
+      }
+
+      const typical = median(values)
+      const deviations = values.map(value => Math.abs(value - typical))
+      const mad = median(deviations)
+
+      if (typical === 0) {
+        const allZero = values.every(value => value === 0)
+        return allZero
+          ? { label: 'Estável', tone: 'emerald', ratio: 0 }
+          : { label: 'Muito variável', tone: 'rose', ratio: null as number | null }
+      }
+
+      const ratio = mad / typical
+      if (ratio <= 0.20) return { label: 'Estável', tone: 'emerald', ratio }
+      if (ratio <= 0.50) return { label: 'Variável', tone: 'amber', ratio }
+      return { label: 'Muito variável', tone: 'rose', ratio }
+    }
+
     type DirectMovementPoint = {
+      month: string
       day: number
       dayIndex: number
       value: number
+      dateKey: string
     }
 
-    const biaPoints: DirectMovementPoint[] = []
-    const clinicPoints: DirectMovementPoint[] = []
-    let skippedByGap = 0
-    let skippedBiaMissingDirect = 0
-    let skippedClinicMissingDirect = 0
+    const buildPointsForMonth = (monthKey: string) => {
+      const rows = allSnapshots
+        .filter(item => item.month === monthKey)
+        .sort((a, b) => a.day - b.day)
 
-    for (let index = 1; index < selectedRows.length; index += 1) {
-      const previous = selectedRows[index - 1]
-      const current = selectedRows[index]
-      const gap = current.day - previous.day
+      const biaPoints: DirectMovementPoint[] = []
+      const clinicPoints: DirectMovementPoint[] = []
+      let skippedByGap = 0
+      let skippedBiaMissingDirect = 0
+      let skippedClinicMissingDirect = 0
 
-      if (gap !== 1) {
-        skippedByGap += 1
-        continue
+      for (let index = 1; index < rows.length; index += 1) {
+        const previous = rows[index - 1]
+        const current = rows[index]
+        const gap = current.day - previous.day
+
+        if (gap !== 1) {
+          skippedByGap += 1
+          continue
+        }
+
+        const [yearRaw, monthRaw] = monthKey.split('-')
+        const dayIndex = new Date(
+          Date.UTC(Number(yearRaw), Number(monthRaw) - 1, current.day)
+        ).getUTCDay()
+        const dateKey = `${monthKey}-${String(current.day).padStart(2, '0')}`
+
+        const hasDirectBia =
+          previous.cpfRecorded === true &&
+          previous.cnpjRecorded === true &&
+          current.cpfRecorded === true &&
+          current.cnpjRecorded === true
+
+        if (hasDirectBia) {
+          const previousTotal = (previous.cpfSales || 0) + (previous.cnpjSales || 0)
+          const currentTotal = (current.cpfSales || 0) + (current.cnpjSales || 0)
+          const delta = currentTotal - previousTotal
+          if (delta >= 0 && dayIndex >= 1 && dayIndex <= 5) {
+            biaPoints.push({ month: monthKey, day: current.day, dayIndex, value: delta, dateKey })
+          }
+        } else if (dayIndex >= 1 && dayIndex <= 5) {
+          skippedBiaMissingDirect += 1
+        }
+
+        const hasDirectClinic =
+          previous.clinicRecorded === true &&
+          current.clinicRecorded === true
+
+        if (hasDirectClinic) {
+          const delta = (current.clinicSales || 0) - (previous.clinicSales || 0)
+          if (delta >= 0) {
+            clinicPoints.push({ month: monthKey, day: current.day, dayIndex, value: delta, dateKey })
+          }
+        } else {
+          skippedClinicMissingDirect += 1
+        }
       }
 
-      const [yearRaw, monthRaw] = movementSelectedMonth.split('-')
-      const dayIndex = new Date(Date.UTC(Number(yearRaw), Number(monthRaw) - 1, current.day)).getUTCDay()
-
-      const hasDirectBia =
-        previous.cpfRecorded === true &&
-        previous.cnpjRecorded === true &&
-        current.cpfRecorded === true &&
-        current.cnpjRecorded === true
-
-      if (hasDirectBia) {
-        const previousTotal = (previous.cpfSales || 0) + (previous.cnpjSales || 0)
-        const currentTotal = (current.cpfSales || 0) + (current.cnpjSales || 0)
-        const delta = currentTotal - previousTotal
-        if (delta >= 0 && dayIndex >= 1 && dayIndex <= 5) {
-          biaPoints.push({ day: current.day, dayIndex, value: delta })
-        }
-      } else if (dayIndex >= 1 && dayIndex <= 5) {
-        skippedBiaMissingDirect += 1
-      }
-
-      const hasDirectClinic =
-        previous.clinicRecorded === true &&
-        current.clinicRecorded === true
-
-      if (hasDirectClinic) {
-        const delta = (current.clinicSales || 0) - (previous.clinicSales || 0)
-        if (delta >= 0) {
-          clinicPoints.push({ day: current.day, dayIndex, value: delta })
-        }
-      } else {
-        skippedClinicMissingDirect += 1
+      return {
+        rows,
+        biaPoints,
+        clinicPoints,
+        skippedByGap,
+        skippedBiaMissingDirect,
+        skippedClinicMissingDirect,
       }
     }
 
-    const buildStats = (points: DirectMovementPoint[], allowed: number[]) =>
+    const selected = buildPointsForMonth(movementSelectedMonth)
+
+    const availableMonths = Array.from(new Set(
+      allSnapshots
+        .map(item => item.month)
+        .filter(month => month <= movementSelectedMonth)
+    )).sort()
+
+    const historicalMonths = availableMonths.slice(-6)
+    const historicalBundles = historicalMonths.map(month => buildPointsForMonth(month))
+    const allBiaPoints = historicalBundles
+      .flatMap(bundle => bundle.biaPoints)
+      .sort((a, b) => a.dateKey.localeCompare(b.dateKey))
+    const allClinicPoints = historicalBundles
+      .flatMap(bundle => bundle.clinicPoints)
+      .sort((a, b) => a.dateKey.localeCompare(b.dateKey))
+
+    type AtypicalPoint = DirectMovementPoint & {
+      weekdayLabel: string
+      level: 'above' | 'strong'
+      baselineTypical: number
+      threshold: number
+      referenceSamples: number
+    }
+
+    const classifyAtypical = (
+      point: DirectMovementPoint,
+      history: DirectMovementPoint[]
+    ): AtypicalPoint | null => {
+      const previousSameWeekday = history
+        .filter(item => item.dayIndex === point.dayIndex && item.dateKey < point.dateKey)
+        .slice(-12)
+
+      if (previousSameWeekday.length < 3) return null
+
+      const baselineValues = previousSameWeekday.map(item => item.value)
+      const baselineTypical = median(baselineValues)
+      if (baselineTypical <= 0) return null
+
+      const mad = median(baselineValues.map(value => Math.abs(value - baselineTypical)))
+      const robustSigma = mad * 1.4826
+
+      const aboveThreshold = Math.max(
+        baselineTypical * 2,
+        baselineTypical + robustSigma * 2.5
+      )
+      const strongThreshold = Math.max(
+        baselineTypical * 4,
+        baselineTypical + robustSigma * 4
+      )
+
+      const level =
+        point.value >= strongThreshold
+          ? 'strong'
+          : point.value >= aboveThreshold
+            ? 'above'
+            : null
+
+      if (!level) return null
+
+      return {
+        ...point,
+        weekdayLabel: weekdayDefs.find(item => item.dayIndex === point.dayIndex)?.label || 'Dia',
+        level,
+        baselineTypical,
+        threshold: level === 'strong' ? strongThreshold : aboveThreshold,
+        referenceSamples: previousSameWeekday.length,
+      }
+    }
+
+    const biaAtypicalDays = selected.biaPoints
+      .map(point => classifyAtypical(point, allBiaPoints))
+      .filter((item): item is AtypicalPoint => Boolean(item))
+
+    const clinicAtypicalDays = selected.clinicPoints
+      .map(point => classifyAtypical(point, allClinicPoints))
+      .filter((item): item is AtypicalPoint => Boolean(item))
+
+    const buildStats = (
+      points: DirectMovementPoint[],
+      allowed: number[],
+      atypicalDays: AtypicalPoint[]
+    ) =>
       weekdayDefs
         .filter(day => allowed.includes(day.dayIndex))
         .map(day => {
@@ -6302,11 +6497,15 @@ export default function VetWorkspaceBeatrizV28() {
             .map(point => point.value)
 
           const samples = values.length
-          const average = samples ? values.reduce((sum, value) => sum + value, 0) / samples : 0
+          const average = samples
+            ? values.reduce((sum, value) => sum + value, 0) / samples
+            : 0
           const typical = median(values)
           const min = samples ? Math.min(...values) : 0
           const max = samples ? Math.max(...values) : 0
           const confidence = confidenceFor(samples)
+          const regularity = regularityFor(values)
+          const atypicalCount = atypicalDays.filter(item => item.dayIndex === day.dayIndex).length
 
           return {
             ...day,
@@ -6316,11 +6515,13 @@ export default function VetWorkspaceBeatrizV28() {
             min,
             max,
             confidence,
+            regularity,
+            atypicalCount,
           }
         })
 
-    const biaStats = buildStats(biaPoints, [1, 2, 3, 4, 5])
-    const clinicStats = buildStats(clinicPoints, [1, 2, 3, 4, 5, 6, 0])
+    const biaStats = buildStats(selected.biaPoints, [1, 2, 3, 4, 5], biaAtypicalDays)
+    const clinicStats = buildStats(selected.clinicPoints, [1, 2, 3, 4, 5, 6, 0], clinicAtypicalDays)
 
     const strongest = <T extends { samples: number; typical: number }>(rows: T[]) =>
       rows.filter(row => row.samples > 0).sort((a, b) => b.typical - a.typical)[0] || null
@@ -6333,7 +6534,83 @@ export default function VetWorkspaceBeatrizV28() {
     const clinicStrongest = strongest(clinicStats)
     const clinicWeakest = weakest(clinicStats)
 
-    const latest = selectedRows[selectedRows.length - 1]
+    const coverageLabelFor = (percentage: number, expectedDays: number) => {
+      if (expectedDays <= 0) return { label: 'Ainda não iniciado', tone: 'stone' }
+      if (percentage >= 90) return { label: 'Excelente', tone: 'emerald' }
+      if (percentage >= 75) return { label: 'Boa', tone: 'sky' }
+      if (percentage >= 50) return { label: 'Parcial', tone: 'amber' }
+      if (percentage > 0) return { label: 'Baixa', tone: 'rose' }
+      return { label: 'Sem dados', tone: 'stone' }
+    }
+
+    const [selectedYearRaw, selectedMonthRaw] = movementSelectedMonth.split('-')
+    const selectedYear = Number(selectedYearRaw)
+    const selectedMonthNumber = Number(selectedMonthRaw)
+    const daysInSelectedMonth =
+      selectedYear && selectedMonthNumber
+        ? new Date(selectedYear, selectedMonthNumber, 0).getDate()
+        : 0
+
+    const elapsedDayLimit =
+      movementSelectedMonth < currentFinanceMonthKey
+        ? daysInSelectedMonth
+        : movementSelectedMonth === currentFinanceMonthKey
+          ? Math.min(currentDayNum, daysInSelectedMonth)
+          : 0
+
+    let expectedClinicDays = 0
+    let expectedBiaDays = 0
+
+    for (let day = 1; day <= elapsedDayLimit; day += 1) {
+      expectedClinicDays += 1
+      const dayIndex = new Date(
+        Date.UTC(selectedYear, selectedMonthNumber - 1, day)
+      ).getUTCDay()
+      if (dayIndex >= 1 && dayIndex <= 5) {
+        expectedBiaDays += 1
+      }
+    }
+
+    const confirmedClinicDays = selected.rows.filter(
+      item => item.day <= elapsedDayLimit && item.clinicRecorded === true
+    ).length
+
+    const confirmedBiaDays = selected.rows.filter(item => {
+      if (
+        item.day > elapsedDayLimit ||
+        item.cpfRecorded !== true ||
+        item.cnpjRecorded !== true
+      ) {
+        return false
+      }
+
+      const dayIndex = new Date(
+        Date.UTC(selectedYear, selectedMonthNumber - 1, item.day)
+      ).getUTCDay()
+
+      return dayIndex >= 1 && dayIndex <= 5
+    }).length
+
+    const clinicCoveragePercent =
+      expectedClinicDays > 0
+        ? Math.min(100, (confirmedClinicDays / expectedClinicDays) * 100)
+        : 0
+
+    const biaCoveragePercent =
+      expectedBiaDays > 0
+        ? Math.min(100, (confirmedBiaDays / expectedBiaDays) * 100)
+        : 0
+
+    const clinicCoverageQuality = coverageLabelFor(
+      clinicCoveragePercent,
+      expectedClinicDays
+    )
+    const biaCoverageQuality = coverageLabelFor(
+      biaCoveragePercent,
+      expectedBiaDays
+    )
+
+    const latest = selected.rows[selected.rows.length - 1]
     const closed = commissionClosedMonths.find(item => item.month === movementSelectedMonth)
     const clinicTotal = closed?.clinicSales ?? latest?.clinicSales ?? 0
     const clinicTarget = closed?.clinicTarget ?? (
@@ -6347,23 +6624,30 @@ export default function VetWorkspaceBeatrizV28() {
         ? (latest.cpfSales || 0) + (latest.cnpjSales || 0)
         : 0
 
-    const directClinicSamples = clinicPoints.length
-    const directBiaSamples = biaPoints.length
-
     return {
       weekdayDefs,
-      selectedRows,
+      selectedRows: selected.rows,
       biaStats,
       clinicStats,
       biaStrongest,
       biaWeakest,
       clinicStrongest,
       clinicWeakest,
-      directClinicSamples,
-      directBiaSamples,
-      skippedByGap,
-      skippedBiaMissingDirect,
-      skippedClinicMissingDirect,
+      biaAtypicalDays,
+      clinicAtypicalDays,
+      directClinicSamples: selected.clinicPoints.length,
+      directBiaSamples: selected.biaPoints.length,
+      expectedClinicDays,
+      confirmedClinicDays,
+      clinicCoveragePercent,
+      clinicCoverageQuality,
+      expectedBiaDays,
+      confirmedBiaDays,
+      biaCoveragePercent,
+      biaCoverageQuality,
+      skippedByGap: selected.skippedByGap,
+      skippedBiaMissingDirect: selected.skippedBiaMissingDirect,
+      skippedClinicMissingDirect: selected.skippedClinicMissingDirect,
       closed,
       clinicTotal,
       clinicTarget,
@@ -6378,11 +6662,13 @@ export default function VetWorkspaceBeatrizV28() {
     commissionClosedMonths,
     movementSelectedMonth,
     currentFinanceMonthKey,
+    currentDayNum,
   ])
 
-  const printMovementReport = () => {
+  const printMovementReport = (scope: 'clinic' | 'full' = 'clinic') => {
     if (typeof window === 'undefined') return
 
+    const clinicOnly = scope === 'clinic'
     const reportWindow = window.open('', '_blank', 'width=960,height=900')
     if (!reportWindow) {
       alert('O navegador bloqueou a janela do relatório. Libere pop-ups para imprimir ou salvar em PDF.')
@@ -6390,24 +6676,48 @@ export default function VetWorkspaceBeatrizV28() {
     }
 
     const currency = (value: number) =>
-      new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value) || 0)
+      new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+      }).format(Number(value) || 0)
 
-    const confidenceText = (samples: number) => {
-      if (samples <= 0) return 'Sem dados'
-      if (samples === 1) return 'Muito baixa'
-      if (samples <= 3) return 'Baixa'
-      if (samples <= 7) return 'Moderada'
-      return 'Alta'
-    }
-
-    const makeRows = (rows: Array<{ label: string; typical: number; average: number; samples: number; min: number; max: number }>) =>
+    const makeRows = (rows: Array<{
+      label: string
+      typical: number
+      average: number
+      samples: number
+      confidence: { label: string }
+      regularity: { label: string }
+      atypicalCount: number
+    }>) =>
       rows.map(row => `
         <tr>
           <td>${row.label}</td>
           <td>${row.samples > 0 ? currency(row.typical) : '—'}</td>
           <td>${row.samples > 0 ? currency(row.average) : '—'}</td>
           <td>${row.samples}</td>
-          <td>${confidenceText(row.samples)}</td>
+          <td>${row.confidence.label}</td>
+          <td>${row.regularity.label}</td>
+          <td>${row.atypicalCount || '—'}</td>
+        </tr>
+      `).join('')
+
+    const makeAtypicalRows = (rows: Array<{
+      dateKey: string
+      weekdayLabel: string
+      value: number
+      level: 'above' | 'strong'
+      baselineTypical: number
+      referenceSamples: number
+    }>) =>
+      rows.map(row => `
+        <tr>
+          <td>${formatLocalDate(row.dateKey)}</td>
+          <td>${row.weekdayLabel}</td>
+          <td>${currency(row.value)}</td>
+          <td>${currency(row.baselineTypical)}</td>
+          <td>${row.level === 'strong' ? 'Atípico forte' : 'Acima do padrão'}</td>
+          <td>${row.referenceSamples}</td>
         </tr>
       `).join('')
 
@@ -6415,7 +6725,6 @@ export default function VetWorkspaceBeatrizV28() {
     const clinicStrong = movementMetrics.clinicStrongest
     const clinicWeak = movementMetrics.clinicWeakest
     const biaStrong = movementMetrics.biaStrongest
-    const biaWeak = movementMetrics.biaWeakest
     const status = movementMetrics.isClosed ? 'Mês fechado' : 'Relatório parcial'
 
     const clinicObservation = clinicStrong
@@ -6426,46 +6735,93 @@ export default function VetWorkspaceBeatrizV28() {
       ? `${clinicWeak.label} apresentou o menor movimento típico observado (${currency(clinicWeak.typical)}).`
       : ''
 
+    const clinicAtypicalObservation = movementMetrics.clinicAtypicalDays.length
+      ? `Foram detectados ${movementMetrics.clinicAtypicalDays.length} dia(s) acima do padrão esperado para o respectivo dia da semana. Esses picos devem ser interpretados junto ao contexto operacional — por exemplo, internações, cirurgias ou atendimentos de maior valor.`
+      : 'Nenhum pico suficientemente extremo foi classificado como atípico com a base disponível.'
+
     const biaObservation = biaStrong
       ? `Entre os dias trabalhados pela Bia, ${biaStrong.label} apresentou o maior movimento típico observado (${currency(biaStrong.typical)}).`
       : 'Ainda não há amostras diretas suficientes para identificar o padrão semanal da Bia.'
+
+    const biaSummaryHtml = clinicOnly ? '' : `
+      <div class="card">
+        <div class="label">Vendas acompanhadas da Bia</div>
+        <div class="value">${movementMetrics.biaSalesTotal > 0 ? currency(movementMetrics.biaSalesTotal) : '—'}</div>
+      </div>
+    `
+
+    const biaSectionHtml = clinicOnly ? '' : `
+      <h2>Movimento da Bia — segunda a sexta</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Dia</th><th>Movimento típico</th><th>Média</th><th>Amostras</th>
+            <th>Confiança</th><th>Regularidade</th><th>Atípicos</th>
+          </tr>
+        </thead>
+        <tbody>${makeRows(movementMetrics.biaStats)}</tbody>
+      </table>
+
+      ${movementMetrics.biaAtypicalDays.length ? `
+        <h3>Dias atípicos — Bia</h3>
+        <table>
+          <thead>
+            <tr><th>Data</th><th>Dia</th><th>Movimento</th><th>Base típica</th><th>Classificação</th><th>Referências</th></tr>
+          </thead>
+          <tbody>${makeAtypicalRows(movementMetrics.biaAtypicalDays)}</tbody>
+        </table>
+      ` : ''}
+
+      <div class="ops">
+        <strong>Leitura interna — Bia</strong>
+        <p>${biaObservation}</p>
+      </div>
+    `
+
+    const qualitySamples = clinicOnly
+      ? `Amostras diretas da clínica: ${movementMetrics.directClinicSamples}. Intervalos pulados: ${movementMetrics.skippedByGap}.`
+      : `Amostras diretas: clínica ${movementMetrics.directClinicSamples} • Bia ${movementMetrics.directBiaSamples}. Intervalos pulados: ${movementMetrics.skippedByGap}.`
 
     reportWindow.document.write(`
       <!doctype html>
       <html lang="pt-BR">
         <head>
           <meta charset="utf-8" />
-          <title>Relatório de Movimento - ${monthLabel}</title>
+          <title>${clinicOnly ? 'Relatório da Clínica' : 'Relatório Completo de Movimento'} - ${monthLabel}</title>
           <style>
             * { box-sizing: border-box; }
             body { font-family: Arial, sans-serif; margin: 0; padding: 32px; color: #292524; background: #fff; }
-            .header { border-bottom: 3px solid #831843; padding-bottom: 16px; margin-bottom: 22px; }
-            h1 { margin: 0; font-size: 26px; color: #831843; }
+            .header { border-bottom: 3px solid #4c1d95; padding-bottom: 16px; margin-bottom: 22px; }
+            h1 { margin: 0; font-size: 26px; color: #4c1d95; }
             h2 { margin: 28px 0 10px; font-size: 17px; color: #4c1d95; }
+            h3 { margin: 20px 0 8px; font-size: 14px; color: #57534e; }
             p { font-size: 12px; line-height: 1.55; margin: 6px 0; }
             .muted { color: #78716c; }
             .badge { display: inline-block; border: 1px solid #d6d3d1; border-radius: 999px; padding: 5px 9px; font-size: 11px; margin-top: 8px; }
-            .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
+            .privacy { display: inline-block; margin-left: 6px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; border-radius: 999px; padding: 5px 9px; font-size: 11px; }
+            .summary { display: grid; grid-template-columns: repeat(${clinicOnly ? 2 : 3}, 1fr); gap: 10px; margin: 18px 0; }
             .card { border: 1px solid #e7e5e4; border-radius: 12px; padding: 12px; }
             .card .label { font-size: 10px; text-transform: uppercase; color: #78716c; font-weight: bold; }
             .card .value { font-size: 18px; font-weight: 800; margin-top: 5px; }
             table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-            th, td { text-align: left; border-bottom: 1px solid #e7e5e4; padding: 8px 6px; font-size: 11px; }
-            th { background: #fafaf9; font-size: 10px; text-transform: uppercase; color: #57534e; }
+            th, td { text-align: left; border-bottom: 1px solid #e7e5e4; padding: 8px 6px; font-size: 10px; }
+            th { background: #fafaf9; font-size: 9px; text-transform: uppercase; color: #57534e; }
             .note { margin-top: 18px; padding: 12px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 10px; }
+            .method { margin-top: 18px; padding: 12px; border: 1px solid #bae6fd; background: #f0f9ff; border-radius: 10px; }
             .ops { margin-top: 12px; padding: 12px; border: 1px solid #ddd6fe; background: #f5f3ff; border-radius: 10px; }
             .footer { margin-top: 26px; padding-top: 12px; border-top: 1px solid #e7e5e4; color: #a8a29e; font-size: 9px; }
             @media print {
               body { padding: 18px; }
-              @page { margin: 14mm; }
+              @page { margin: 12mm; }
             }
           </style>
         </head>
         <body>
           <div class="header">
-            <h1>Relatório Mensal de Movimento</h1>
+            <h1>${clinicOnly ? 'Relatório Mensal de Movimento da Clínica' : 'Relatório Mensal de Movimento'}</h1>
             <p><strong>${monthLabel}</strong></p>
             <span class="badge">${status}</span>
+            ${clinicOnly ? '<span class="privacy">Somente dados da clínica</span>' : '<span class="badge">Uso interno</span>'}
           </div>
 
           <div class="summary">
@@ -6477,50 +6833,65 @@ export default function VetWorkspaceBeatrizV28() {
               <div class="label">Meta da clínica</div>
               <div class="value">${movementMetrics.clinicTarget > 0 ? currency(movementMetrics.clinicTarget) : '—'}</div>
             </div>
-            <div class="card">
-              <div class="label">Vendas acompanhadas da Bia</div>
-              <div class="value">${movementMetrics.biaSalesTotal > 0 ? currency(movementMetrics.biaSalesTotal) : '—'}</div>
-            </div>
+            ${biaSummaryHtml}
           </div>
 
           <h2>Movimento da clínica — segunda a domingo</h2>
           <table>
             <thead>
-              <tr><th>Dia</th><th>Movimento típico</th><th>Média</th><th>Amostras</th><th>Confiança</th></tr>
+              <tr>
+                <th>Dia</th><th>Movimento típico</th><th>Média</th><th>Amostras</th>
+                <th>Confiança</th><th>Regularidade</th><th>Atípicos</th>
+              </tr>
             </thead>
             <tbody>${makeRows(movementMetrics.clinicStats)}</tbody>
           </table>
 
-          <h2>Movimento da Bia — segunda a sexta</h2>
-          <table>
-            <thead>
-              <tr><th>Dia</th><th>Movimento típico</th><th>Média</th><th>Amostras</th><th>Confiança</th></tr>
-            </thead>
-            <tbody>${makeRows(movementMetrics.biaStats)}</tbody>
-          </table>
+          ${movementMetrics.clinicAtypicalDays.length ? `
+            <h3>Dias atípicos detectados</h3>
+            <table>
+              <thead>
+                <tr><th>Data</th><th>Dia</th><th>Movimento</th><th>Base típica</th><th>Classificação</th><th>Referências</th></tr>
+              </thead>
+              <tbody>${makeAtypicalRows(movementMetrics.clinicAtypicalDays)}</tbody>
+            </table>
+          ` : ''}
 
           <div class="ops">
-            <strong>Leitura operacional</strong>
+            <strong>Leitura operacional da clínica</strong>
             <p>${clinicObservation}</p>
             ${clinicLowObservation ? `<p>${clinicLowObservation}</p>` : ''}
-            <p>${biaObservation}</p>
+            <p>${clinicAtypicalObservation}</p>
+          </div>
+
+          ${biaSectionHtml}
+
+          <div class="method">
+            <strong>Metodologia</strong>
+            <p>
+              O “movimento típico” usa a mediana, que reduz o peso de um atendimento excepcionalmente caro.
+              A regularidade usa a dispersão robusta em torno dessa mediana.
+            </p>
+            <p>
+              Um dia só é sinalizado como acima do padrão depois de existir uma base mínima de três ocorrências anteriores do mesmo dia da semana.
+              “Acima do padrão” exige aproximadamente o dobro do movimento típico, além de um critério de dispersão.
+              “Atípico forte” exige aproximadamente quatro vezes o típico, também respeitando a dispersão observada.
+            </p>
           </div>
 
           <div class="note">
             <strong>Qualidade dos dados</strong>
             <p>
-              Este relatório usa somente diferenças entre dias consecutivos que foram realmente registrados.
+              O mapa semanal usa somente diferenças entre dias consecutivos que foram realmente confirmados.
               Intervalos sem atualização direta não são distribuídos artificialmente entre sábado, domingo ou outros dias.
             </p>
-            <p>
-              Amostras diretas: clínica ${movementMetrics.directClinicSamples} • Bia ${movementMetrics.directBiaSamples}.
-              Intervalos pulados: ${movementMetrics.skippedByGap}.
-            </p>
+            <p>${qualitySamples}</p>
           </div>
 
           <div class="footer">
             Gerado pelo VetWorkspace. A leitura de movimento apoia decisões operacionais, mas não substitui avaliação de escala, equipe, complexidade dos atendimentos e capacidade instalada.
           </div>
+
           <script>
             window.addEventListener('load', function () {
               setTimeout(function () { window.print(); }, 250);
@@ -6529,6 +6900,7 @@ export default function VetWorkspaceBeatrizV28() {
         </body>
       </html>
     `)
+
     reportWindow.document.close()
     reportWindow.focus()
   }
@@ -11629,7 +12001,7 @@ export default function VetWorkspaceBeatrizV28() {
                                 </div>
                                 <div className="text-[9px] text-stone-400 mt-1">
                                   {item.samples > 0
-                                    ? `Média ${formatCommissionCurrency(item.average)} • ${item.samples} amostra(s)`
+                                    ? `Média ${formatCommissionCurrency(item.average)} • ${item.samples} amostra(s) • ${item.regularity.label}${item.atypicalCount ? ` • ${item.atypicalCount} atípico(s)` : ''}`
                                     : 'Ainda sem amostra direta suficiente'}
                                 </div>
                               </div>
@@ -11707,7 +12079,7 @@ export default function VetWorkspaceBeatrizV28() {
                                 </div>
                                 <div className="text-[9px] text-stone-400 mt-1">
                                   {item.samples > 0
-                                    ? `Média ${formatCommissionCurrency(item.average)} • ${item.samples} amostra(s)`
+                                    ? `Média ${formatCommissionCurrency(item.average)} • ${item.samples} amostra(s) • ${item.regularity.label}${item.atypicalCount ? ` • ${item.atypicalCount} atípico(s)` : ''}`
                                     : 'Sem dado direto — não estimado artificialmente'}
                                 </div>
                               </div>
@@ -11746,6 +12118,105 @@ export default function VetWorkspaceBeatrizV28() {
                 </div>
               </div>
 
+              <div className="bg-white border border-sky-100 rounded-3xl p-5 md:p-6 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-sky-600">Qualidade da coleta</div>
+                    <h3 className="text-base font-black text-sky-950 mt-1">Cobertura dos dados</h3>
+                    <p className="text-[9px] text-stone-500 mt-1 max-w-2xl">
+                      Mede apenas quantos dias esperados tiveram atualização confirmada. Não é nota de desempenho da Bia nem da clínica.
+                    </p>
+                  </div>
+                  <span className="text-[9px] font-bold text-stone-500 bg-stone-50 border border-stone-200 rounded-full px-2.5 py-1">
+                    {formatCommissionMonth(movementSelectedMonth)}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="rounded-2xl border border-violet-100 bg-violet-50/40 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="text-[9px] font-extrabold uppercase tracking-wider text-violet-600">Clínica • seg a dom</div>
+                        <div className="text-2xl font-black text-violet-900 mt-1">
+                          {Math.round(movementMetrics.clinicCoveragePercent)}%
+                        </div>
+                      </div>
+                      <span className={`text-[8px] font-extrabold rounded-full border px-2 py-1 ${
+                        movementMetrics.clinicCoverageQuality.tone === 'emerald'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : movementMetrics.clinicCoverageQuality.tone === 'sky'
+                            ? 'bg-sky-50 text-sky-700 border-sky-200'
+                            : movementMetrics.clinicCoverageQuality.tone === 'amber'
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : movementMetrics.clinicCoverageQuality.tone === 'rose'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-stone-50 text-stone-500 border-stone-200'
+                      }`}>
+                        {movementMetrics.clinicCoverageQuality.label}
+                      </span>
+                    </div>
+
+                    <div className="h-2.5 rounded-full bg-violet-100 overflow-hidden mt-3">
+                      <div
+                        className="h-full rounded-full bg-violet-500 transition-all"
+                        style={{ width: `${movementMetrics.clinicCoveragePercent}%` }}
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px] text-stone-500 mt-2">
+                      <span><strong className="text-stone-700">{movementMetrics.confirmedClinicDays}</strong> confirmados</span>
+                      <span>•</span>
+                      <span><strong className="text-stone-700">{movementMetrics.expectedClinicDays}</strong> esperados até aqui</span>
+                      <span>•</span>
+                      <span><strong className="text-stone-700">{Math.max(movementMetrics.expectedClinicDays - movementMetrics.confirmedClinicDays, 0)}</strong> sem confirmação</span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-pink-100 bg-pink-50/40 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="text-[9px] font-extrabold uppercase tracking-wider text-pink-600">Bia • seg a sex</div>
+                        <div className="text-2xl font-black text-pink-900 mt-1">
+                          {Math.round(movementMetrics.biaCoveragePercent)}%
+                        </div>
+                      </div>
+                      <span className={`text-[8px] font-extrabold rounded-full border px-2 py-1 ${
+                        movementMetrics.biaCoverageQuality.tone === 'emerald'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : movementMetrics.biaCoverageQuality.tone === 'sky'
+                            ? 'bg-sky-50 text-sky-700 border-sky-200'
+                            : movementMetrics.biaCoverageQuality.tone === 'amber'
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : movementMetrics.biaCoverageQuality.tone === 'rose'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-stone-50 text-stone-500 border-stone-200'
+                      }`}>
+                        {movementMetrics.biaCoverageQuality.label}
+                      </span>
+                    </div>
+
+                    <div className="h-2.5 rounded-full bg-pink-100 overflow-hidden mt-3">
+                      <div
+                        className="h-full rounded-full bg-pink-500 transition-all"
+                        style={{ width: `${movementMetrics.biaCoveragePercent}%` }}
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px] text-stone-500 mt-2">
+                      <span><strong className="text-stone-700">{movementMetrics.confirmedBiaDays}</strong> confirmados</span>
+                      <span>•</span>
+                      <span><strong className="text-stone-700">{movementMetrics.expectedBiaDays}</strong> dias úteis esperados</span>
+                      <span>•</span>
+                      <span><strong className="text-stone-700">{Math.max(movementMetrics.expectedBiaDays - movementMetrics.confirmedBiaDays, 0)}</strong> sem confirmação</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 text-[9px] text-stone-400">
+                  Faixas: <strong>Excelente ≥ 90%</strong> • <strong>Boa ≥ 75%</strong> • <strong>Parcial ≥ 50%</strong> • abaixo disso, a leitura ainda merece cautela.
+                </div>
+              </div>
+
               <div className="bg-stone-950 text-white rounded-3xl p-5 md:p-6 shadow-sm">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
@@ -11765,6 +12236,75 @@ export default function VetWorkspaceBeatrizV28() {
                   </div>
                 </div>
               </div>
+
+              {(movementMetrics.clinicAtypicalDays.length > 0 || movementMetrics.biaAtypicalDays.length > 0) && (
+                <div className="bg-white border border-amber-200 rounded-3xl p-5 md:p-6 shadow-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div>
+                      <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-amber-600">Dias fora da curva</div>
+                      <h3 className="text-base font-black text-amber-950 mt-1">Ocorrências atípicas detectadas</h3>
+                      <p className="text-[9px] text-stone-500 mt-1 max-w-2xl">
+                        Só aparece depois de existir base mínima daquele mesmo dia da semana. Um pico não é apagado: ele fica registrado, mas é sinalizado para não virar “dia normal”.
+                      </p>
+                    </div>
+                    <span className="text-[9px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200 rounded-full px-2.5 py-1">
+                      Clínica {movementMetrics.clinicAtypicalDays.length} • Bia {movementMetrics.biaAtypicalDays.length}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-4">
+                    {movementMetrics.clinicAtypicalDays.map(item => (
+                      <div key={`clinic-atypical-${item.dateKey}`} className={`rounded-2xl border p-4 ${
+                        item.level === 'strong'
+                          ? 'bg-rose-50/70 border-rose-200'
+                          : 'bg-amber-50/70 border-amber-200'
+                      }`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[9px] font-extrabold uppercase tracking-wider text-violet-600">Clínica • {item.weekdayLabel}</div>
+                            <div className="text-sm font-black text-stone-900 mt-1">{formatLocalDate(item.dateKey)}</div>
+                          </div>
+                          <span className={`text-[8px] font-extrabold rounded-full border px-2 py-1 ${
+                            item.level === 'strong'
+                              ? 'bg-rose-100 text-rose-700 border-rose-200'
+                              : 'bg-amber-100 text-amber-700 border-amber-200'
+                          }`}>
+                            {item.level === 'strong' ? 'ATÍPICO FORTE' : 'ACIMA DO PADRÃO'}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-stone-600 mt-3">
+                          Movimento <strong>{formatCommissionCurrency(item.value)}</strong> • base típica anterior <strong>{formatCommissionCurrency(item.baselineTypical)}</strong> • {item.referenceSamples} referência(s).
+                        </div>
+                      </div>
+                    ))}
+
+                    {movementMetrics.biaAtypicalDays.map(item => (
+                      <div key={`bia-atypical-${item.dateKey}`} className={`rounded-2xl border p-4 ${
+                        item.level === 'strong'
+                          ? 'bg-rose-50/70 border-rose-200'
+                          : 'bg-pink-50/70 border-pink-200'
+                      }`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[9px] font-extrabold uppercase tracking-wider text-pink-600">Bia • {item.weekdayLabel}</div>
+                            <div className="text-sm font-black text-stone-900 mt-1">{formatLocalDate(item.dateKey)}</div>
+                          </div>
+                          <span className={`text-[8px] font-extrabold rounded-full border px-2 py-1 ${
+                            item.level === 'strong'
+                              ? 'bg-rose-100 text-rose-700 border-rose-200'
+                              : 'bg-pink-100 text-pink-700 border-pink-200'
+                          }`}>
+                            {item.level === 'strong' ? 'ATÍPICO FORTE' : 'ACIMA DO PADRÃO'}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-stone-600 mt-3">
+                          Movimento <strong>{formatCommissionCurrency(item.value)}</strong> • base típica anterior <strong>{formatCommissionCurrency(item.baselineTypical)}</strong> • {item.referenceSamples} referência(s).
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="bg-gradient-to-br from-white via-sky-50/40 to-violet-50/40 border border-sky-100 rounded-3xl p-5 md:p-6 shadow-xs">
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
@@ -11786,10 +12326,19 @@ export default function VetWorkspaceBeatrizV28() {
                     </span>
                     <button
                       type="button"
-                      onClick={printMovementReport}
+                      onClick={() => printMovementReport('clinic')}
                       className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-[10px] font-extrabold shadow-xs"
+                      title="Gera um relatório sem dados pessoais da Bia"
                     >
-                      <Printer className="w-4 h-4" /> Imprimir / Salvar PDF
+                      <Printer className="w-4 h-4" /> PDF só da clínica
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => printMovementReport('full')}
+                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 text-[10px] font-extrabold shadow-xs"
+                      title="Inclui também o quadro pessoal da Bia"
+                    >
+                      <Printer className="w-4 h-4" /> PDF completo • interno
                     </button>
                   </div>
                 </div>
@@ -11821,9 +12370,16 @@ export default function VetWorkspaceBeatrizV28() {
                   </div>
                 </div>
 
-                <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-[10px] text-amber-900">
-                  <strong>Leitura honesta:</strong> o movimento típico usa a mediana, então um atendimento excepcionalmente caro não vira automaticamente o padrão daquele dia.
-                  Sábado/domingo sem alimentação direta ficam como “sem dados”, e não recebem valores artificiais.
+                <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-3">
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-[10px] text-amber-900">
+                    <strong>Leitura honesta:</strong> o movimento típico usa a mediana, então um atendimento excepcionalmente caro não vira automaticamente o padrão daquele dia.
+                    Sábado/domingo sem alimentação direta ficam como “sem dados”, e não recebem valores artificiais.
+                  </div>
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-[10px] text-emerald-900">
+                    <strong>Privacidade:</strong> para enviar ao dono da clínica, use <strong>“PDF só da clínica”</strong>.
+                    Esse arquivo não inclui vendas acompanhadas da Bia, quadro semanal pessoal nem observações sobre o desempenho dela.
+                    A porcentagem de cobertura fica nesta tela interna; o PDF mantém apenas a explicação profissional sobre qualidade dos dados.
+                  </div>
                 </div>
               </div>
             </div>
@@ -13165,6 +13721,20 @@ export default function VetWorkspaceBeatrizV28() {
                     <p className="text-[10px] text-stone-400 mt-1">
                       Atualize as vendas acumuladas; todo o restante da tela recalcula automaticamente.
                     </p>
+                    {commissionProjection.month === currentFinanceMonthKey && (
+                      <div className={`inline-flex items-center gap-1.5 mt-2 rounded-full border px-2.5 py-1 text-[9px] font-extrabold ${
+                        commissionMetrics.todayBiaConfirmed
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          : 'bg-amber-50 border-amber-200 text-amber-700'
+                      }`}>
+                        <span>{commissionMetrics.todayBiaConfirmed ? '●' : '○'}</span>
+                        {commissionMetrics.todayBiaConfirmed
+                          ? `Dados de hoje atualizados${commissionMetrics.todaySnapshotUpdatedAt ? ` • ${new Date(commissionMetrics.todaySnapshotUpdatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}`
+                          : commissionMetrics.todaySnapshotAutoCaptured
+                            ? 'Captura automática de hoje • aguardando atualização dos acumulados'
+                            : 'Dados de hoje ainda não confirmados'}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -13800,7 +14370,7 @@ export default function VetWorkspaceBeatrizV28() {
               </details>
 
               <div className="text-[9px] text-stone-400 px-1 leading-relaxed">
-                *As projeções de vendas e comissões são estimativas lineares baseadas no ritmo médio até o dia informado. Elas não garantem o resultado final: dias mais fortes ou mais fracos e mudanças no volume de vendas podem alterar o fechamento do mês.
+                *As projeções usam o ritmo recente, a média do mês e o histórico diário disponível. Elas continuam sendo estimativas: dias atípicos, mudanças de movimento e lacunas de atualização podem alterar o fechamento real.
               </div>
             </div>
           )}
@@ -13859,6 +14429,20 @@ export default function VetWorkspaceBeatrizV28() {
                     <p className="text-[10px] text-stone-400 mt-1 max-w-2xl">
                       Informe quanto a clínica acumulou até hoje. O sistema projeta o fechamento do mês e compara com os meses anteriores.
                     </p>
+                    {commissionProjection.month === currentFinanceMonthKey && (
+                      <div className={`inline-flex items-center gap-1.5 mt-2 rounded-full border px-2.5 py-1 text-[9px] font-extrabold ${
+                        commissionMetrics.todayClinicConfirmed
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          : 'bg-amber-50 border-amber-200 text-amber-700'
+                      }`}>
+                        <span>{commissionMetrics.todayClinicConfirmed ? '●' : '○'}</span>
+                        {commissionMetrics.todayClinicConfirmed
+                          ? `Clínica atualizada hoje${commissionMetrics.todaySnapshotUpdatedAt ? ` • ${new Date(commissionMetrics.todaySnapshotUpdatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}`
+                          : commissionMetrics.todaySnapshotAutoCaptured
+                            ? 'Captura automática de hoje • aguardando valor atualizado da clínica'
+                            : 'Clínica ainda não confirmada hoje'}
+                      </div>
+                    )}
                   </div>
                   <div className={`rounded-full border px-3 py-1.5 text-[9px] font-extrabold ${
                     commissionMetrics.clinicTarget > 0
