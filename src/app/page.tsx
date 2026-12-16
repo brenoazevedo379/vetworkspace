@@ -168,6 +168,16 @@ interface CommissionMonthlyClose {
   closedAt: string
 }
 
+interface CommissionDailySnapshot {
+  id: string
+  month: string
+  day: number
+  cpfSales: number
+  cnpjSales: number
+  clinicSales: number
+  updatedAt: string
+}
+
 interface CommissionProjectionData {
   month: string
   cpfSales: string
@@ -181,6 +191,7 @@ interface CommissionProjectionData {
   totalDays: number
   history: CommissionHistoryMonth[]
   clinicHistory: ClinicHistoryMonth[]
+  dailySnapshots: CommissionDailySnapshot[]
   closedMonths: CommissionMonthlyClose[]
 }
 
@@ -5675,6 +5686,7 @@ export default function VetWorkspaceBeatrizV28() {
         { id: 'clinic-history-1', month: previousMonthKey(1), clinicSales: '' },
         { id: 'clinic-history-2', month: previousMonthKey(2), clinicSales: '' },
       ],
+      dailySnapshots: [],
       closedMonths: [],
     }
 
@@ -5710,6 +5722,17 @@ export default function VetWorkspaceBeatrizV28() {
                   clinicSales: String(item?.clinicSales ?? ''),
                 }))
               : fallback.clinicHistory,
+            dailySnapshots: Array.isArray(parsed?.dailySnapshots)
+              ? parsed.dailySnapshots.slice(-450).map((item: any, index: number) => ({
+                  id: String(item?.id || `daily-${index + 1}`),
+                  month: String(item?.month || ''),
+                  day: Math.max(1, Math.min(31, Number(item?.day) || 1)),
+                  cpfSales: Math.max(0, Number(item?.cpfSales) || 0),
+                  cnpjSales: Math.max(0, Number(item?.cnpjSales) || 0),
+                  clinicSales: Math.max(0, Number(item?.clinicSales) || 0),
+                  updatedAt: String(item?.updatedAt || ''),
+                })).filter((item: CommissionDailySnapshot) => /^\d{4}-\d{2}$/.test(item.month))
+              : fallback.dailySnapshots,
             closedMonths: Array.isArray(parsed?.closedMonths)
               ? parsed.closedMonths.slice(0, 24).map((item: any, index: number) => {
                   const cpfSales = Number(item?.cpfSales) || 0
@@ -5771,6 +5794,60 @@ export default function VetWorkspaceBeatrizV28() {
     return new Date(year, month - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
   }
 
+  const updateAccumulatedProjectionValue = (
+    field: 'cpfSales' | 'cnpjSales' | 'clinicSales',
+    value: string
+  ) => {
+    lastLocalMutationRef.current = Date.now()
+
+    setCommissionProjection(prev => {
+      const isCurrentMonth = prev.month === currentFinanceMonthKey
+      const [yearRaw, monthRaw] = prev.month.split('-')
+      const year = Number(yearRaw)
+      const month = Number(monthRaw)
+      const totalDays = year && month ? new Date(year, month, 0).getDate() : prev.totalDays
+      const day = isCurrentMonth
+        ? Math.max(1, Math.min(currentDayNum, totalDays))
+        : Math.max(1, Math.min(Number(prev.currentDay) || 1, totalDays))
+
+      const rows = Array.isArray(prev.dailySnapshots) ? prev.dailySnapshots : []
+      const sameDay = rows.find(item => item.month === prev.month && item.day === day)
+      const previous = [...rows]
+        .filter(item => item.month === prev.month && item.day < day)
+        .sort((a, b) => b.day - a.day)[0]
+
+      const baseCpf = sameDay?.cpfSales ?? previous?.cpfSales ?? commissionValue(prev.cpfSales)
+      const baseCnpj = sameDay?.cnpjSales ?? previous?.cnpjSales ?? commissionValue(prev.cnpjSales)
+      const baseClinic = sameDay?.clinicSales ?? previous?.clinicSales ?? commissionValue(prev.clinicSales)
+      const parsed = value.trim() !== '' ? commissionValue(value) : null
+
+      const snapshot: CommissionDailySnapshot = {
+        id: sameDay?.id || `daily-${prev.month}-${day}`,
+        month: prev.month,
+        day,
+        cpfSales: field === 'cpfSales' && parsed !== null ? parsed : baseCpf,
+        cnpjSales: field === 'cnpjSales' && parsed !== null ? parsed : baseCnpj,
+        clinicSales: field === 'clinicSales' && parsed !== null ? parsed : baseClinic,
+        updatedAt: new Date().toISOString(),
+      }
+
+      const dailySnapshots = [
+        ...rows.filter(item => !(item.month === prev.month && item.day === day)),
+        snapshot,
+      ]
+        .sort((a, b) => a.month.localeCompare(b.month) || a.day - b.day)
+        .slice(-450)
+
+      return {
+        ...prev,
+        [field]: value,
+        currentDay: day,
+        totalDays,
+        dailySnapshots,
+      }
+    })
+  }
+
   const commissionMetrics = useMemo(() => {
     const hasCpfSales = commissionProjection.cpfSales.trim() !== ''
     const hasCnpjSales = commissionProjection.cnpjSales.trim() !== ''
@@ -5786,31 +5863,187 @@ export default function VetWorkspaceBeatrizV28() {
     const totalDays = Math.max(1, Math.min(31, Number(commissionProjection.totalDays) || 1))
     const currentDay = Math.max(1, Math.min(totalDays, Number(commissionProjection.currentDay) || 1))
     const remainingDays = Math.max(totalDays - currentDay, 0)
-    const projectionFactor = totalDays / currentDay
 
     const guaranteedCpf = cpfSales * 0.05
     const guaranteedCnpj = cnpjSales * 0.025
     const guaranteedTotal = guaranteedCpf + guaranteedCnpj
 
-    const projectedCpfSales = cpfSales * projectionFactor
-    const projectedCnpjSales = cnpjSales * projectionFactor
+    const rawSnapshots = Array.isArray(commissionProjection.dailySnapshots)
+      ? commissionProjection.dailySnapshots
+      : []
+
+    const currentMonthRowsMap = new Map<number, CommissionDailySnapshot>()
+    rawSnapshots
+      .filter(item => item.month === commissionProjection.month && item.day <= currentDay)
+      .forEach(item => currentMonthRowsMap.set(item.day, item))
+
+    const currentExisting = currentMonthRowsMap.get(currentDay)
+    if (hasCurrentSales || hasClinicSales) {
+      currentMonthRowsMap.set(currentDay, {
+        id: currentExisting?.id || `daily-preview-${commissionProjection.month}-${currentDay}`,
+        month: commissionProjection.month,
+        day: currentDay,
+        cpfSales: hasCpfSales ? cpfSales : (currentExisting?.cpfSales || 0),
+        cnpjSales: hasCnpjSales ? cnpjSales : (currentExisting?.cnpjSales || 0),
+        clinicSales: hasClinicSales ? clinicSales : (currentExisting?.clinicSales || 0),
+        updatedAt: currentExisting?.updatedAt || '',
+      })
+    }
+
+    const currentMonthRows = Array.from(currentMonthRowsMap.values()).sort((a, b) => a.day - b.day)
+
+    type DailyPacePoint = { day: number; value: number; gap: number }
+
+    const buildIntervals = (
+      rows: CommissionDailySnapshot[],
+      accessor: (item: CommissionDailySnapshot) => number
+    ): DailyPacePoint[] => {
+      const result: DailyPacePoint[] = []
+      for (let index = 1; index < rows.length; index += 1) {
+        const previous = rows[index - 1]
+        const current = rows[index]
+        const gap = current.day - previous.day
+        if (gap <= 0) continue
+
+        const delta = accessor(current) - accessor(previous)
+        if (delta < 0) continue
+
+        result.push({
+          day: current.day,
+          gap,
+          value: delta / gap,
+        })
+      }
+      return result
+    }
+
+    const quantile = (values: number[], q: number) => {
+      if (!values.length) return 0
+      const sorted = [...values].sort((a, b) => a - b)
+      const position = (sorted.length - 1) * q
+      const lower = Math.floor(position)
+      const upper = Math.ceil(position)
+      if (lower === upper) return sorted[lower]
+      const weight = position - lower
+      return sorted[lower] * (1 - weight) + sorted[upper] * weight
+    }
+
+    const weightedAverage = (values: number[]) => {
+      if (!values.length) return 0
+      let weightedSum = 0
+      let weightSum = 0
+      values.forEach((value, index) => {
+        const weight = index + 1
+        weightedSum += value * weight
+        weightSum += weight
+      })
+      return weightSum > 0 ? weightedSum / weightSum : 0
+    }
+
+    const historicalIntervalsFor = (accessor: (item: CommissionDailySnapshot) => number) => {
+      const months = Array.from(new Set(
+        rawSnapshots
+          .filter(item => item.month < commissionProjection.month)
+          .map(item => item.month)
+      ))
+        .sort((a, b) => b.localeCompare(a))
+        .slice(0, 3)
+
+      return months.flatMap(monthKey => {
+        const rows = rawSnapshots
+          .filter(item => item.month === monthKey)
+          .sort((a, b) => a.day - b.day)
+        return buildIntervals(rows, accessor).map(item => item.value)
+      }).slice(-30)
+    }
+
+    const buildSmartProjection = (
+      currentValue: number,
+      accessor: (item: CommissionDailySnapshot) => number
+    ) => {
+      if (currentValue <= 0) {
+        return {
+          projected: 0,
+          conservative: 0,
+          optimistic: 0,
+          probableDaily: 0,
+          conservativeDaily: 0,
+          optimisticDaily: 0,
+          recentCount: 0,
+          historyCount: 0,
+        }
+      }
+
+      const overallDaily = currentValue / currentDay
+      const currentIntervals = buildIntervals(currentMonthRows, accessor)
+      const recentIntervals = currentIntervals
+        .filter(item => item.day >= Math.max(2, currentDay - 6))
+        .slice(-7)
+      const recentValues = recentIntervals.map(item => item.value)
+      const historicalValues = historicalIntervalsFor(accessor)
+      const historicalMedian = historicalValues.length ? quantile(historicalValues, 0.5) : 0
+      const recentWeighted = recentValues.length ? weightedAverage(recentValues) : 0
+
+      let probableDaily = overallDaily
+
+      if (recentValues.length >= 2) {
+        const historicalAnchor = historicalMedian > 0 ? historicalMedian : recentWeighted
+        probableDaily = recentWeighted * 0.65 + overallDaily * 0.25 + historicalAnchor * 0.10
+      } else if (recentValues.length === 1) {
+        const historicalAnchor = historicalMedian > 0 ? historicalMedian : overallDaily
+        probableDaily = recentWeighted * 0.55 + overallDaily * 0.35 + historicalAnchor * 0.10
+      } else if (historicalMedian > 0) {
+        probableDaily = overallDaily * 0.75 + historicalMedian * 0.25
+      }
+
+      const distribution = recentValues.length >= 3
+        ? recentValues
+        : [...historicalValues.slice(-10), ...recentValues]
+
+      let conservativeDaily = probableDaily * 0.90
+      let optimisticDaily = probableDaily * 1.10
+
+      if (distribution.length >= 3) {
+        const q25 = quantile(distribution, 0.25)
+        const q75 = quantile(distribution, 0.75)
+        const lowerBlend = q25 * 0.75 + overallDaily * 0.25
+        const upperBlend = q75 * 0.75 + overallDaily * 0.25
+        conservativeDaily = Math.max(0, Math.min(probableDaily, lowerBlend))
+        optimisticDaily = Math.max(probableDaily, upperBlend)
+      }
+
+      return {
+        projected: remainingDays > 0 ? currentValue + probableDaily * remainingDays : currentValue,
+        conservative: remainingDays > 0 ? currentValue + conservativeDaily * remainingDays : currentValue,
+        optimistic: remainingDays > 0 ? currentValue + optimisticDaily * remainingDays : currentValue,
+        probableDaily,
+        conservativeDaily,
+        optimisticDaily,
+        recentCount: recentValues.length,
+        historyCount: historicalValues.length,
+      }
+    }
+
+    const cpfProjection = buildSmartProjection(cpfSales, item => item.cpfSales)
+    const cnpjProjection = buildSmartProjection(cnpjSales, item => item.cnpjSales)
+    const clinicProjection = buildSmartProjection(clinicSales, item => item.clinicSales)
+
+    const projectedCpfSales = cpfProjection.projected
+    const projectedCnpjSales = cnpjProjection.projected
     const projectedTotalSales = projectedCpfSales + projectedCnpjSales
     const projectedCpfCommission = projectedCpfSales * 0.05
     const projectedCnpjCommission = projectedCnpjSales * 0.025
     const projectedTotalCommission = projectedCpfCommission + projectedCnpjCommission
 
-    const conservativeFactor = 0.85
-    const optimisticFactor = 1.15
+    const conservativeCpfSales = cpfProjection.conservative
+    const conservativeCnpjSales = cnpjProjection.conservative
+    const conservativeTotalSales = conservativeCpfSales + conservativeCnpjSales
+    const conservativeTotalCommission = conservativeCpfSales * 0.05 + conservativeCnpjSales * 0.025
 
-    const conservativeCpfSales = projectedCpfSales * conservativeFactor
-    const conservativeCnpjSales = projectedCnpjSales * conservativeFactor
-    const conservativeTotalSales = projectedTotalSales * conservativeFactor
-    const conservativeTotalCommission = projectedTotalCommission * conservativeFactor
-
-    const optimisticCpfSales = projectedCpfSales * optimisticFactor
-    const optimisticCnpjSales = projectedCnpjSales * optimisticFactor
-    const optimisticTotalSales = projectedTotalSales * optimisticFactor
-    const optimisticTotalCommission = projectedTotalCommission * optimisticFactor
+    const optimisticCpfSales = cpfProjection.optimistic
+    const optimisticCnpjSales = cnpjProjection.optimistic
+    const optimisticTotalSales = optimisticCpfSales + optimisticCnpjSales
+    const optimisticTotalCommission = optimisticCpfSales * 0.05 + optimisticCnpjSales * 0.025
 
     const desiredCommissionRemaining = Math.max(desiredCommissionTarget - guaranteedTotal, 0)
     const reversePlan = (cpfShare: number) => {
@@ -5827,16 +6060,17 @@ export default function VetWorkspaceBeatrizV28() {
         dailySalesNeeded: remainingDays > 0 ? totalSalesNeeded / remainingDays : totalSalesNeeded,
       }
     }
+
     const reverseMoreCpf = reversePlan(0.7)
     const reverseBalanced = reversePlan(0.5)
     const reverseMoreCnpj = reversePlan(0.3)
 
-    const projectedClinicSales = clinicSales * projectionFactor
-    const conservativeClinicSales = projectedClinicSales * conservativeFactor
-    const optimisticClinicSales = projectedClinicSales * optimisticFactor
+    const projectedClinicSales = clinicProjection.projected
+    const conservativeClinicSales = clinicProjection.conservative
+    const optimisticClinicSales = clinicProjection.optimistic
     const clinicProgress = clinicTarget > 0 ? Math.min((clinicSales / clinicTarget) * 100, 100) : 0
     const clinicRemaining = Math.max(clinicTarget - clinicSales, 0)
-    const clinicDailyCurrent = clinicSales / currentDay
+    const clinicDailyCurrent = clinicProjection.probableDaily
     const clinicDailyNeeded = remainingDays > 0 ? clinicRemaining / remainingDays : clinicRemaining
     const clinicTargetOnTrack = clinicTarget > 0 && projectedClinicSales >= clinicTarget
 
@@ -5861,13 +6095,27 @@ export default function VetWorkspaceBeatrizV28() {
     const totalProgress = totalTarget > 0 ? Math.min(((cpfSales + cnpjSales) / totalTarget) * 100, 100) : 0
     const cpfRemaining = Math.max(cpfTarget - cpfSales, 0)
     const totalRemaining = Math.max(totalTarget - cpfSales - cnpjSales, 0)
-    const cpfDailyCurrent = cpfSales / currentDay
+    const cpfDailyCurrent = cpfProjection.probableDaily
     const cpfDailyNeeded = remainingDays > 0 ? cpfRemaining / remainingDays : cpfRemaining
-    const totalDailyCurrent = (cpfSales + cnpjSales) / currentDay
+    const totalDailyCurrent = cpfProjection.probableDaily + cnpjProjection.probableDaily
     const totalDailyNeeded = remainingDays > 0 ? totalRemaining / remainingDays : totalRemaining
     const projectedCpfTargetDay = cpfDailyCurrent > 0 && cpfTarget > 0
-      ? Math.ceil(cpfTarget / cpfDailyCurrent)
+      ? Math.ceil(currentDay + Math.max(cpfTarget - cpfSales, 0) / cpfDailyCurrent)
       : null
+
+    const commissionDailySeries = buildIntervals(
+      currentMonthRows,
+      item => (item.cpfSales || 0) + (item.cnpjSales || 0)
+    ).slice(-7)
+
+    const clinicDailySeries = buildIntervals(
+      currentMonthRows,
+      item => item.clinicSales || 0
+    ).slice(-7)
+
+    const currentSnapshotCount = currentMonthRows.length
+    const commissionRecentCount = Math.max(cpfProjection.recentCount, cnpjProjection.recentCount)
+    const clinicRecentCount = clinicProjection.recentCount
 
     return {
       hasCpfSales,
@@ -5929,6 +6177,13 @@ export default function VetWorkspaceBeatrizV28() {
       projectedCpfTargetDay,
       cpfTargetOnTrack: cpfTarget > 0 && projectedCpfSales >= cpfTarget,
       totalTargetOnTrack: totalTarget > 0 && projectedTotalSales >= totalTarget,
+      commissionDailySeries,
+      clinicDailySeries,
+      currentSnapshotCount,
+      commissionRecentCount,
+      clinicRecentCount,
+      projectionLearningActive: commissionRecentCount >= 2,
+      clinicProjectionLearningActive: clinicRecentCount >= 2,
     }
   }, [commissionProjection, showValues])
 
@@ -6351,6 +6606,9 @@ export default function VetWorkspaceBeatrizV28() {
                 clinicHistory: Array.isArray(incoming.clinicHistory)
                   ? incoming.clinicHistory
                   : (Array.isArray(prev.clinicHistory) ? prev.clinicHistory : []),
+                dailySnapshots: Array.isArray(incoming.dailySnapshots)
+                  ? incoming.dailySnapshots
+                  : (Array.isArray(prev.dailySnapshots) ? prev.dailySnapshots : []),
                 closedMonths: Array.isArray(incoming.closedMonths)
                   ? incoming.closedMonths
                   : (Array.isArray(prev.closedMonths) ? prev.closedMonths : []),
@@ -6484,6 +6742,9 @@ export default function VetWorkspaceBeatrizV28() {
                   clinicHistory: Array.isArray(incoming.clinicHistory)
                     ? incoming.clinicHistory
                     : (Array.isArray(prev.clinicHistory) ? prev.clinicHistory : []),
+                  dailySnapshots: Array.isArray(incoming.dailySnapshots)
+                    ? incoming.dailySnapshots
+                    : (Array.isArray(prev.dailySnapshots) ? prev.dailySnapshots : []),
                   closedMonths: Array.isArray(incoming.closedMonths)
                     ? incoming.closedMonths
                     : (Array.isArray(prev.closedMonths) ? prev.closedMonths : []),
@@ -12306,7 +12567,7 @@ export default function VetWorkspaceBeatrizV28() {
                       type="text"
                       inputMode="decimal"
                       value={commissionProjection.cpfSales}
-                      onChange={(e) => { lastLocalMutationRef.current = Date.now(); setCommissionProjection(prev => ({ ...prev, cpfSales: e.target.value })) }}
+                      onChange={(e) => updateAccumulatedProjectionValue('cpfSales', e.target.value)}
                       placeholder="Digite o valor vendido até hoje"
                       className="w-full bg-emerald-50/50 border border-emerald-200 rounded-xl px-3.5 py-3 text-sm font-bold text-emerald-950 focus:outline-none focus:border-emerald-400"
                     />
@@ -12321,7 +12582,7 @@ export default function VetWorkspaceBeatrizV28() {
                       type="text"
                       inputMode="decimal"
                       value={commissionProjection.cnpjSales}
-                      onChange={(e) => { lastLocalMutationRef.current = Date.now(); setCommissionProjection(prev => ({ ...prev, cnpjSales: e.target.value })) }}
+                      onChange={(e) => updateAccumulatedProjectionValue('cnpjSales', e.target.value)}
                       placeholder="Digite o valor vendido até hoje"
                       className="w-full bg-amber-50/50 border border-amber-200 rounded-xl px-3.5 py-3 text-sm font-bold text-amber-950 focus:outline-none focus:border-amber-400"
                     />
@@ -12366,7 +12627,7 @@ export default function VetWorkspaceBeatrizV28() {
                   <span>•</span>
                   <span>Restam {commissionMetrics.remainingDays} dia(s)</span>
                   <span>•</span>
-                  <span>Projeção linear = média diária atual × dias do mês</span>
+                  <span>Projeção inteligente = últimos 7 dias + média do mês + histórico diário salvo</span>
                 </div>
               </div>
 
@@ -12375,7 +12636,7 @@ export default function VetWorkspaceBeatrizV28() {
                   <div>
                     <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-pink-500">Resultado principal</div>
                     <h3 className="text-sm font-black text-pink-950 mt-1">Projeção de vendas no fechamento do mês</h3>
-                    <p className="text-[10px] text-stone-400 mt-1">Quanto as vendas devem alcançar no último dia mantendo o ritmo médio atual.</p>
+                    <p className="text-[10px] text-stone-400 mt-1">Quanto as vendas tendem a alcançar usando o ritmo recente sem deixar um único dia forte dominar a conta.</p>
                   </div>
                   <div className="text-[9px] font-bold text-stone-400 bg-stone-50 border border-stone-200 rounded-full px-2.5 py-1">
                     Dia {commissionMetrics.currentDay} → dia {commissionMetrics.totalDays}
@@ -12412,7 +12673,7 @@ export default function VetWorkspaceBeatrizV28() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                     <div>
                       <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-stone-400">Faixa de cenários</div>
-                      <p className="text-[9px] text-stone-400 mt-0.5">Uma margem simples de ±15% sobre o ritmo atual — não é garantia do fechamento.</p>
+                      <p className="text-[9px] text-stone-400 mt-0.5">Os cenários agora vêm da variação real dos dias recentes; com poucos registros, a faixa começa mais cautelosa.</p>
                     </div>
                     <span className="text-[9px] font-bold text-stone-400 bg-stone-50 border border-stone-200 rounded-full px-2.5 py-1">
                       Conservador • Atual • Otimista
@@ -12423,7 +12684,7 @@ export default function VetWorkspaceBeatrizV28() {
                     <div className="rounded-2xl border border-stone-200 bg-stone-50/80 p-4">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-500">Conservador</span>
-                        <span className="text-[9px] font-bold text-stone-400">−15%</span>
+                        <span className="text-[9px] font-bold text-stone-400">ritmo fraco</span>
                       </div>
                       <div className="text-lg font-black text-stone-800 mt-2">
                         {commissionMetrics.hasCurrentSales ? formatCommissionCurrency(commissionMetrics.conservativeTotalSales) : '—'}
@@ -12459,7 +12720,7 @@ export default function VetWorkspaceBeatrizV28() {
                     <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">Otimista</span>
-                        <span className="text-[9px] font-bold text-emerald-600">+15%</span>
+                        <span className="text-[9px] font-bold text-emerald-600">ritmo forte</span>
                       </div>
                       <div className="text-lg font-black text-emerald-800 mt-2">
                         {commissionMetrics.hasCurrentSales ? formatCommissionCurrency(commissionMetrics.optimisticTotalSales) : '—'}
@@ -12475,6 +12736,76 @@ export default function VetWorkspaceBeatrizV28() {
                     </div>
                   </div>
                 </div>
+              </div>
+
+              <div className="bg-stone-950 text-white rounded-3xl p-5 md:p-6 shadow-sm overflow-hidden">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-sky-300">Ritmo diário</div>
+                    <h3 className="text-sm font-extrabold mt-1">Venda por dia • últimos registros</h3>
+                    <p className="text-[9px] text-stone-400 mt-1">
+                      Ela continua digitando só o acumulado. O site calcula automaticamente a diferença entre um dia e outro.
+                    </p>
+                  </div>
+                  <div className="text-left sm:text-right">
+                    <div className={`text-[9px] font-extrabold ${commissionMetrics.projectionLearningActive ? 'text-emerald-300' : 'text-amber-300'}`}>
+                      {commissionMetrics.projectionLearningActive ? 'Histórico diário ativo ✓' : 'Aprendendo o ritmo…'}
+                    </div>
+                    <div className="text-[9px] text-stone-500 mt-1">
+                      {commissionMetrics.currentSnapshotCount} fotografia(s) no mês
+                    </div>
+                  </div>
+                </div>
+
+                {commissionMetrics.commissionDailySeries.length > 0 ? (() => {
+                  const data = commissionMetrics.commissionDailySeries
+                  const width = 760
+                  const height = 190
+                  const left = 48
+                  const right = 20
+                  const top = 24
+                  const bottom = 38
+                  const chartWidth = width - left - right
+                  const chartHeight = height - top - bottom
+                  const maxValue = Math.max(...data.map(item => item.value), 1) * 1.18
+                  const x = (index: number) => data.length === 1
+                    ? left + chartWidth / 2
+                    : left + (index / (data.length - 1)) * chartWidth
+                  const y = (value: number) => top + chartHeight - (value / maxValue) * chartHeight
+                  const points = data.map((item, index) => `${x(index)},${y(item.value)}`).join(' ')
+
+                  return (
+                    <div>
+                      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="Ritmo diário de vendas da Beatriz">
+                        <line x1={left} y1={top + chartHeight} x2={width - right} y2={top + chartHeight} stroke="#44403c" strokeWidth="1" />
+                        {data.length > 1 && <polyline points={points} fill="none" stroke="#7dd3fc" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
+                        {data.map((item, index) => (
+                          <g key={`daily-sales-${item.day}-${index}`}>
+                            <circle cx={x(index)} cy={y(item.value)} r="5" fill="#7dd3fc" />
+                            <text x={x(index)} y={Math.max(12, y(item.value) - 10)} fill="#e7e5e4" fontSize="9" textAnchor="middle">
+                              {item.value >= 1000 ? `R$${(item.value / 1000).toFixed(1)}k` : `R$${Math.round(item.value)}`}
+                            </text>
+                            <text x={x(index)} y={height - 15} fill="#a8a29e" fontSize="9" textAnchor="middle">
+                              dia {item.day}
+                            </text>
+                          </g>
+                        ))}
+                      </svg>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[9px] text-stone-400 mt-1">
+                        <span>Ritmo provável usado na projeção: <strong className="text-white">{formatCommissionCurrency(commissionMetrics.totalDailyCurrent)}/dia</strong></span>
+                        <span>•</span>
+                        <span>Se houver intervalo sem registro, a diferença é dividida pelos dias do intervalo.</span>
+                      </div>
+                    </div>
+                  )
+                })() : (
+                  <div className="rounded-2xl border border-dashed border-stone-700 p-5 text-center">
+                    <div className="text-[10px] font-bold text-stone-300">Ainda falta o segundo dia de alimentação.</div>
+                    <div className="text-[9px] text-stone-500 mt-1">
+                      Quando ela atualizar o acumulado amanhã, o primeiro ponto diário aparece automaticamente.
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="bg-white border border-stone-200 rounded-3xl p-5 shadow-xs">
@@ -12920,10 +13251,7 @@ export default function VetWorkspaceBeatrizV28() {
                       type="text"
                       inputMode="decimal"
                       value={commissionProjection.clinicSales}
-                      onChange={(e) => {
-                        lastLocalMutationRef.current = Date.now()
-                        setCommissionProjection(prev => ({ ...prev, clinicSales: e.target.value }))
-                      }}
+                      onChange={(e) => updateAccumulatedProjectionValue('clinicSales', e.target.value)}
                       placeholder="Digite o faturamento acumulado"
                       className="w-full bg-violet-50/50 border border-violet-200 rounded-xl px-3.5 py-3 text-sm font-bold text-violet-950 focus:outline-none focus:border-violet-400"
                     />
@@ -12984,7 +13312,7 @@ export default function VetWorkspaceBeatrizV28() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                     <div>
                       <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-violet-600">Cenários de fechamento</div>
-                      <p className="text-[9px] text-stone-400 mt-0.5">Margem de ±15% sobre a projeção no ritmo atual.</p>
+                      <p className="text-[9px] text-stone-400 mt-0.5">Faixa baseada no comportamento diário recente da clínica, suavizada pela média do mês.</p>
                     </div>
                     {commissionMetrics.clinicTarget > 0 && commissionMetrics.hasClinicSales && (
                       <span className="text-[9px] font-bold text-stone-500">
@@ -12997,7 +13325,7 @@ export default function VetWorkspaceBeatrizV28() {
                     <div className="rounded-xl bg-white/80 border border-stone-200 p-3.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[9px] font-extrabold uppercase tracking-wider text-stone-500">Conservador</span>
-                        <span className="text-[9px] font-bold text-stone-400">−15%</span>
+                        <span className="text-[9px] font-bold text-stone-400">ritmo fraco</span>
                       </div>
                       <div className="text-lg font-black text-stone-800 mt-1.5">
                         {commissionMetrics.hasClinicSales ? formatCommissionCurrency(commissionMetrics.conservativeClinicSales) : '—'}
@@ -13027,7 +13355,7 @@ export default function VetWorkspaceBeatrizV28() {
                     <div className="rounded-xl bg-white/80 border border-emerald-200 p-3.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">Otimista</span>
-                        <span className="text-[9px] font-bold text-emerald-600">+15%</span>
+                        <span className="text-[9px] font-bold text-emerald-600">ritmo forte</span>
                       </div>
                       <div className="text-lg font-black text-emerald-800 mt-1.5">
                         {commissionMetrics.hasClinicSales ? formatCommissionCurrency(commissionMetrics.optimisticClinicSales) : '—'}
@@ -13045,7 +13373,7 @@ export default function VetWorkspaceBeatrizV28() {
                   <div className="rounded-2xl border border-violet-100 bg-violet-50/30 p-4">
                     <div className="flex flex-wrap justify-between gap-2 text-[10px]">
                       <span className="font-extrabold text-violet-800">
-                        {commissionMetrics.clinicTargetOnTrack ? '✓ Mantendo o ritmo atual, a clínica tende a bater a meta.' : '↗ Mantendo o ritmo atual, a clínica ainda fica abaixo da meta.'}
+                        {commissionMetrics.clinicTargetOnTrack ? '✓ Pelo ritmo ponderado dos últimos dias, a clínica tende a bater a meta.' : '↗ Pelo ritmo ponderado dos últimos dias, a clínica ainda fica abaixo da meta.'}
                       </span>
                       <span className="font-bold text-stone-500">Meta: {formatCommissionCurrency(commissionMetrics.clinicTarget)}</span>
                     </div>
@@ -13061,6 +13389,64 @@ export default function VetWorkspaceBeatrizV28() {
                     </div>
                   </div>
                 )}
+
+                <div className="rounded-2xl bg-violet-950 text-white p-4 md:p-5 overflow-hidden">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-4">
+                    <div>
+                      <div className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-violet-300">Ritmo diário da clínica</div>
+                      <div className="text-xs font-bold mt-1">Faturamento estimado por dia • últimos registros</div>
+                      <p className="text-[9px] text-violet-200/60 mt-1">Calculado pela diferença entre os valores acumulados informados diariamente.</p>
+                    </div>
+                    <div className="text-left sm:text-right">
+                      <div className={`text-[9px] font-extrabold ${commissionMetrics.clinicProjectionLearningActive ? 'text-emerald-300' : 'text-amber-300'}`}>
+                        {commissionMetrics.clinicProjectionLearningActive ? 'Histórico diário ativo ✓' : 'Aprendendo o ritmo…'}
+                      </div>
+                      <div className="text-[9px] text-violet-200/50 mt-1">
+                        Ritmo provável: {commissionMetrics.hasClinicSales ? `${formatCommissionCurrency(commissionMetrics.clinicDailyCurrent)}/dia` : '—'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {commissionMetrics.clinicDailySeries.length > 0 ? (() => {
+                    const data = commissionMetrics.clinicDailySeries
+                    const width = 760
+                    const height = 190
+                    const left = 48
+                    const right = 20
+                    const top = 24
+                    const bottom = 38
+                    const chartWidth = width - left - right
+                    const chartHeight = height - top - bottom
+                    const maxValue = Math.max(...data.map(item => item.value), 1) * 1.18
+                    const x = (index: number) => data.length === 1
+                      ? left + chartWidth / 2
+                      : left + (index / (data.length - 1)) * chartWidth
+                    const y = (value: number) => top + chartHeight - (value / maxValue) * chartHeight
+                    const points = data.map((item, index) => `${x(index)},${y(item.value)}`).join(' ')
+
+                    return (
+                      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="Ritmo diário do faturamento da clínica">
+                        <line x1={left} y1={top + chartHeight} x2={width - right} y2={top + chartHeight} stroke="#5b21b6" strokeWidth="1" />
+                        {data.length > 1 && <polyline points={points} fill="none" stroke="#c4b5fd" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
+                        {data.map((item, index) => (
+                          <g key={`clinic-daily-${item.day}-${index}`}>
+                            <circle cx={x(index)} cy={y(item.value)} r="5" fill="#c4b5fd" />
+                            <text x={x(index)} y={Math.max(12, y(item.value) - 10)} fill="#ede9fe" fontSize="9" textAnchor="middle">
+                              {item.value >= 1000 ? `R$${(item.value / 1000).toFixed(1)}k` : `R$${Math.round(item.value)}`}
+                            </text>
+                            <text x={x(index)} y={height - 15} fill="#c4b5fd" fontSize="9" textAnchor="middle">
+                              dia {item.day}
+                            </text>
+                          </g>
+                        ))}
+                      </svg>
+                    )
+                  })() : (
+                    <div className="rounded-xl border border-dashed border-violet-700 p-5 text-center text-[9px] text-violet-200/60">
+                      Depois de dois dias com o acumulado da clínica informado, os pontos começam a aparecer aqui.
+                    </div>
+                  )}
+                </div>
 
                 <div className="rounded-2xl bg-stone-950 text-white p-4 md:p-5 overflow-hidden">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
