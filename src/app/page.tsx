@@ -175,6 +175,9 @@ interface CommissionDailySnapshot {
   cpfSales: number
   cnpjSales: number
   clinicSales: number
+  cpfRecorded?: boolean
+  cnpjRecorded?: boolean
+  clinicRecorded?: boolean
   updatedAt: string
 }
 
@@ -4092,7 +4095,7 @@ export default function VetWorkspaceBeatrizV28() {
     setIsMounted(true)
   }, [])
 
-  const [activeTab, setActiveTab] = useState<'painel' | 'estudos' | 'pacientes' | 'calculadora' | 'bsa' | 'ia' | 'condolencias' | 'tarefas' | 'calendario' | 'financas' | 'meumes' | 'comissoes' | 'clinicaprojecao' | 'wishlist' | 'especialistas' | 'pessoal' | 'labref' | 'protocolos' | 'nadir' | 'extravasamento' | 'ajustes' | 'funcaorganica' | 'toxicidadevcog' | 'interacoesonco' | 'posquimio' | 'histologia' | 'nutricaoenergia' | 'nutricaoecc' | 'nutricaotoxicos' | 'nutricaodieta' | 'receitas'>('painel')
+  const [activeTab, setActiveTab] = useState<'painel' | 'estudos' | 'pacientes' | 'calculadora' | 'bsa' | 'ia' | 'condolencias' | 'tarefas' | 'calendario' | 'financas' | 'meumes' | 'comissoes' | 'clinicaprojecao' | 'movimento' | 'wishlist' | 'especialistas' | 'pessoal' | 'labref' | 'protocolos' | 'nadir' | 'extravasamento' | 'ajustes' | 'funcaorganica' | 'toxicidadevcog' | 'interacoesonco' | 'posquimio' | 'histologia' | 'nutricaoenergia' | 'nutricaoecc' | 'nutricaotoxicos' | 'nutricaodieta' | 'receitas'>('painel')
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isPersonalSidebarOpen, setIsPersonalSidebarOpen] = useState(true)
   const [saveStatus, setSaveStatus] = useState('Sincronizado')
@@ -5643,6 +5646,7 @@ export default function VetWorkspaceBeatrizV28() {
   const currentFinanceMonthKey = todayDateKey.slice(0, 7)
   const [financeSelectedMonth, setFinanceSelectedMonth] = useState(currentFinanceMonthKey)
   const [monthlySummaryMonth, setMonthlySummaryMonth] = useState(currentFinanceMonthKey)
+  const [movementSelectedMonth, setMovementSelectedMonth] = useState(currentFinanceMonthKey)
   const [monthlyIncomeByMonth, setMonthlyIncomeByMonth] = useState<Record<string, number>>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('vet_monthly_income_map_v28')
@@ -5730,6 +5734,9 @@ export default function VetWorkspaceBeatrizV28() {
                   cpfSales: Math.max(0, Number(item?.cpfSales) || 0),
                   cnpjSales: Math.max(0, Number(item?.cnpjSales) || 0),
                   clinicSales: Math.max(0, Number(item?.clinicSales) || 0),
+                  cpfRecorded: item?.cpfRecorded === true,
+                  cnpjRecorded: item?.cnpjRecorded === true,
+                  clinicRecorded: item?.clinicRecorded === true,
                   updatedAt: String(item?.updatedAt || ''),
                 })).filter((item: CommissionDailySnapshot) => /^\d{4}-\d{2}$/.test(item.month))
               : fallback.dailySnapshots,
@@ -5828,6 +5835,9 @@ export default function VetWorkspaceBeatrizV28() {
         cpfSales: field === 'cpfSales' && parsed !== null ? parsed : baseCpf,
         cnpjSales: field === 'cnpjSales' && parsed !== null ? parsed : baseCnpj,
         clinicSales: field === 'clinicSales' && parsed !== null ? parsed : baseClinic,
+        cpfRecorded: Boolean(sameDay?.cpfRecorded) || (field === 'cpfSales' && parsed !== null),
+        cnpjRecorded: Boolean(sameDay?.cnpjRecorded) || (field === 'cnpjSales' && parsed !== null),
+        clinicRecorded: Boolean(sameDay?.clinicRecorded) || (field === 'clinicSales' && parsed !== null),
         updatedAt: new Date().toISOString(),
       }
 
@@ -5886,6 +5896,9 @@ export default function VetWorkspaceBeatrizV28() {
         cpfSales: hasCpfSales ? cpfSales : (currentExisting?.cpfSales || 0),
         cnpjSales: hasCnpjSales ? cnpjSales : (currentExisting?.cnpjSales || 0),
         clinicSales: hasClinicSales ? clinicSales : (currentExisting?.clinicSales || 0),
+        cpfRecorded: currentExisting?.cpfRecorded,
+        cnpjRecorded: currentExisting?.cnpjRecorded,
+        clinicRecorded: currentExisting?.clinicRecorded,
         updatedAt: currentExisting?.updatedAt || '',
       })
     }
@@ -6191,6 +6204,334 @@ export default function VetWorkspaceBeatrizV28() {
     const rows = Array.isArray(commissionProjection.closedMonths) ? commissionProjection.closedMonths : []
     return [...rows].sort((a, b) => b.month.localeCompare(a.month))
   }, [commissionProjection.closedMonths])
+
+  const movementMetrics = useMemo(() => {
+    const weekdayDefs = [
+      { dayIndex: 1, label: 'Segunda', short: 'Seg' },
+      { dayIndex: 2, label: 'Terça', short: 'Ter' },
+      { dayIndex: 3, label: 'Quarta', short: 'Qua' },
+      { dayIndex: 4, label: 'Quinta', short: 'Qui' },
+      { dayIndex: 5, label: 'Sexta', short: 'Sex' },
+      { dayIndex: 6, label: 'Sábado', short: 'Sáb' },
+      { dayIndex: 0, label: 'Domingo', short: 'Dom' },
+    ]
+
+    const selectedRows = (Array.isArray(commissionProjection.dailySnapshots) ? commissionProjection.dailySnapshots : [])
+      .filter(item => item.month === movementSelectedMonth)
+      .sort((a, b) => a.day - b.day)
+
+    const median = (values: number[]) => {
+      if (!values.length) return 0
+      const sorted = [...values].sort((a, b) => a - b)
+      const middle = Math.floor(sorted.length / 2)
+      return sorted.length % 2 === 0
+        ? (sorted[middle - 1] + sorted[middle]) / 2
+        : sorted[middle]
+    }
+
+    const confidenceFor = (samples: number) => {
+      if (samples <= 0) return { label: 'Sem dados', tone: 'stone' }
+      if (samples === 1) return { label: 'Muito baixa', tone: 'rose' }
+      if (samples <= 3) return { label: 'Baixa', tone: 'amber' }
+      if (samples <= 7) return { label: 'Moderada', tone: 'sky' }
+      return { label: 'Alta', tone: 'emerald' }
+    }
+
+    type DirectMovementPoint = {
+      day: number
+      dayIndex: number
+      value: number
+    }
+
+    const biaPoints: DirectMovementPoint[] = []
+    const clinicPoints: DirectMovementPoint[] = []
+    let skippedByGap = 0
+    let skippedBiaMissingDirect = 0
+    let skippedClinicMissingDirect = 0
+
+    for (let index = 1; index < selectedRows.length; index += 1) {
+      const previous = selectedRows[index - 1]
+      const current = selectedRows[index]
+      const gap = current.day - previous.day
+
+      if (gap !== 1) {
+        skippedByGap += 1
+        continue
+      }
+
+      const [yearRaw, monthRaw] = movementSelectedMonth.split('-')
+      const dayIndex = new Date(Date.UTC(Number(yearRaw), Number(monthRaw) - 1, current.day)).getUTCDay()
+
+      const hasDirectBia =
+        previous.cpfRecorded === true &&
+        previous.cnpjRecorded === true &&
+        current.cpfRecorded === true &&
+        current.cnpjRecorded === true
+
+      if (hasDirectBia) {
+        const previousTotal = (previous.cpfSales || 0) + (previous.cnpjSales || 0)
+        const currentTotal = (current.cpfSales || 0) + (current.cnpjSales || 0)
+        const delta = currentTotal - previousTotal
+        if (delta >= 0 && dayIndex >= 1 && dayIndex <= 5) {
+          biaPoints.push({ day: current.day, dayIndex, value: delta })
+        }
+      } else if (dayIndex >= 1 && dayIndex <= 5) {
+        skippedBiaMissingDirect += 1
+      }
+
+      const hasDirectClinic =
+        previous.clinicRecorded === true &&
+        current.clinicRecorded === true
+
+      if (hasDirectClinic) {
+        const delta = (current.clinicSales || 0) - (previous.clinicSales || 0)
+        if (delta >= 0) {
+          clinicPoints.push({ day: current.day, dayIndex, value: delta })
+        }
+      } else {
+        skippedClinicMissingDirect += 1
+      }
+    }
+
+    const buildStats = (points: DirectMovementPoint[], allowed: number[]) =>
+      weekdayDefs
+        .filter(day => allowed.includes(day.dayIndex))
+        .map(day => {
+          const values = points
+            .filter(point => point.dayIndex === day.dayIndex)
+            .map(point => point.value)
+
+          const samples = values.length
+          const average = samples ? values.reduce((sum, value) => sum + value, 0) / samples : 0
+          const typical = median(values)
+          const min = samples ? Math.min(...values) : 0
+          const max = samples ? Math.max(...values) : 0
+          const confidence = confidenceFor(samples)
+
+          return {
+            ...day,
+            samples,
+            average,
+            typical,
+            min,
+            max,
+            confidence,
+          }
+        })
+
+    const biaStats = buildStats(biaPoints, [1, 2, 3, 4, 5])
+    const clinicStats = buildStats(clinicPoints, [1, 2, 3, 4, 5, 6, 0])
+
+    const strongest = <T extends { samples: number; typical: number }>(rows: T[]) =>
+      rows.filter(row => row.samples > 0).sort((a, b) => b.typical - a.typical)[0] || null
+
+    const weakest = <T extends { samples: number; typical: number }>(rows: T[]) =>
+      rows.filter(row => row.samples > 0).sort((a, b) => a.typical - b.typical)[0] || null
+
+    const biaStrongest = strongest(biaStats)
+    const biaWeakest = weakest(biaStats)
+    const clinicStrongest = strongest(clinicStats)
+    const clinicWeakest = weakest(clinicStats)
+
+    const latest = selectedRows[selectedRows.length - 1]
+    const closed = commissionClosedMonths.find(item => item.month === movementSelectedMonth)
+    const clinicTotal = closed?.clinicSales ?? latest?.clinicSales ?? 0
+    const clinicTarget = closed?.clinicTarget ?? (
+      movementSelectedMonth === commissionProjection.month
+        ? commissionValue(commissionProjection.clinicTarget)
+        : 0
+    )
+    const biaSalesTotal = closed
+      ? closed.cpfSales + closed.cnpjSales
+      : latest
+        ? (latest.cpfSales || 0) + (latest.cnpjSales || 0)
+        : 0
+
+    const directClinicSamples = clinicPoints.length
+    const directBiaSamples = biaPoints.length
+
+    return {
+      weekdayDefs,
+      selectedRows,
+      biaStats,
+      clinicStats,
+      biaStrongest,
+      biaWeakest,
+      clinicStrongest,
+      clinicWeakest,
+      directClinicSamples,
+      directBiaSamples,
+      skippedByGap,
+      skippedBiaMissingDirect,
+      skippedClinicMissingDirect,
+      closed,
+      clinicTotal,
+      clinicTarget,
+      biaSalesTotal,
+      isClosed: Boolean(closed),
+      isCurrent: movementSelectedMonth === currentFinanceMonthKey,
+    }
+  }, [
+    commissionProjection.dailySnapshots,
+    commissionProjection.month,
+    commissionProjection.clinicTarget,
+    commissionClosedMonths,
+    movementSelectedMonth,
+    currentFinanceMonthKey,
+  ])
+
+  const printMovementReport = () => {
+    if (typeof window === 'undefined') return
+
+    const reportWindow = window.open('', '_blank', 'width=960,height=900')
+    if (!reportWindow) {
+      alert('O navegador bloqueou a janela do relatório. Libere pop-ups para imprimir ou salvar em PDF.')
+      return
+    }
+
+    const currency = (value: number) =>
+      new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value) || 0)
+
+    const confidenceText = (samples: number) => {
+      if (samples <= 0) return 'Sem dados'
+      if (samples === 1) return 'Muito baixa'
+      if (samples <= 3) return 'Baixa'
+      if (samples <= 7) return 'Moderada'
+      return 'Alta'
+    }
+
+    const makeRows = (rows: Array<{ label: string; typical: number; average: number; samples: number; min: number; max: number }>) =>
+      rows.map(row => `
+        <tr>
+          <td>${row.label}</td>
+          <td>${row.samples > 0 ? currency(row.typical) : '—'}</td>
+          <td>${row.samples > 0 ? currency(row.average) : '—'}</td>
+          <td>${row.samples}</td>
+          <td>${confidenceText(row.samples)}</td>
+        </tr>
+      `).join('')
+
+    const monthLabel = formatCommissionMonth(movementSelectedMonth)
+    const clinicStrong = movementMetrics.clinicStrongest
+    const clinicWeak = movementMetrics.clinicWeakest
+    const biaStrong = movementMetrics.biaStrongest
+    const biaWeak = movementMetrics.biaWeakest
+    const status = movementMetrics.isClosed ? 'Mês fechado' : 'Relatório parcial'
+
+    const clinicObservation = clinicStrong
+      ? `${clinicStrong.label} apresentou o maior movimento típico observado (${currency(clinicStrong.typical)}). Vale avaliar se a cobertura de equipe nesse dia está adequada.`
+      : 'Ainda não há amostras diretas suficientes para identificar o dia mais movimentado da clínica.'
+
+    const clinicLowObservation = clinicWeak && clinicWeak !== clinicStrong
+      ? `${clinicWeak.label} apresentou o menor movimento típico observado (${currency(clinicWeak.typical)}).`
+      : ''
+
+    const biaObservation = biaStrong
+      ? `Entre os dias trabalhados pela Bia, ${biaStrong.label} apresentou o maior movimento típico observado (${currency(biaStrong.typical)}).`
+      : 'Ainda não há amostras diretas suficientes para identificar o padrão semanal da Bia.'
+
+    reportWindow.document.write(`
+      <!doctype html>
+      <html lang="pt-BR">
+        <head>
+          <meta charset="utf-8" />
+          <title>Relatório de Movimento - ${monthLabel}</title>
+          <style>
+            * { box-sizing: border-box; }
+            body { font-family: Arial, sans-serif; margin: 0; padding: 32px; color: #292524; background: #fff; }
+            .header { border-bottom: 3px solid #831843; padding-bottom: 16px; margin-bottom: 22px; }
+            h1 { margin: 0; font-size: 26px; color: #831843; }
+            h2 { margin: 28px 0 10px; font-size: 17px; color: #4c1d95; }
+            p { font-size: 12px; line-height: 1.55; margin: 6px 0; }
+            .muted { color: #78716c; }
+            .badge { display: inline-block; border: 1px solid #d6d3d1; border-radius: 999px; padding: 5px 9px; font-size: 11px; margin-top: 8px; }
+            .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
+            .card { border: 1px solid #e7e5e4; border-radius: 12px; padding: 12px; }
+            .card .label { font-size: 10px; text-transform: uppercase; color: #78716c; font-weight: bold; }
+            .card .value { font-size: 18px; font-weight: 800; margin-top: 5px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+            th, td { text-align: left; border-bottom: 1px solid #e7e5e4; padding: 8px 6px; font-size: 11px; }
+            th { background: #fafaf9; font-size: 10px; text-transform: uppercase; color: #57534e; }
+            .note { margin-top: 18px; padding: 12px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 10px; }
+            .ops { margin-top: 12px; padding: 12px; border: 1px solid #ddd6fe; background: #f5f3ff; border-radius: 10px; }
+            .footer { margin-top: 26px; padding-top: 12px; border-top: 1px solid #e7e5e4; color: #a8a29e; font-size: 9px; }
+            @media print {
+              body { padding: 18px; }
+              @page { margin: 14mm; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>Relatório Mensal de Movimento</h1>
+            <p><strong>${monthLabel}</strong></p>
+            <span class="badge">${status}</span>
+          </div>
+
+          <div class="summary">
+            <div class="card">
+              <div class="label">Faturamento da clínica</div>
+              <div class="value">${movementMetrics.clinicTotal > 0 ? currency(movementMetrics.clinicTotal) : '—'}</div>
+            </div>
+            <div class="card">
+              <div class="label">Meta da clínica</div>
+              <div class="value">${movementMetrics.clinicTarget > 0 ? currency(movementMetrics.clinicTarget) : '—'}</div>
+            </div>
+            <div class="card">
+              <div class="label">Vendas acompanhadas da Bia</div>
+              <div class="value">${movementMetrics.biaSalesTotal > 0 ? currency(movementMetrics.biaSalesTotal) : '—'}</div>
+            </div>
+          </div>
+
+          <h2>Movimento da clínica — segunda a domingo</h2>
+          <table>
+            <thead>
+              <tr><th>Dia</th><th>Movimento típico</th><th>Média</th><th>Amostras</th><th>Confiança</th></tr>
+            </thead>
+            <tbody>${makeRows(movementMetrics.clinicStats)}</tbody>
+          </table>
+
+          <h2>Movimento da Bia — segunda a sexta</h2>
+          <table>
+            <thead>
+              <tr><th>Dia</th><th>Movimento típico</th><th>Média</th><th>Amostras</th><th>Confiança</th></tr>
+            </thead>
+            <tbody>${makeRows(movementMetrics.biaStats)}</tbody>
+          </table>
+
+          <div class="ops">
+            <strong>Leitura operacional</strong>
+            <p>${clinicObservation}</p>
+            ${clinicLowObservation ? `<p>${clinicLowObservation}</p>` : ''}
+            <p>${biaObservation}</p>
+          </div>
+
+          <div class="note">
+            <strong>Qualidade dos dados</strong>
+            <p>
+              Este relatório usa somente diferenças entre dias consecutivos que foram realmente registrados.
+              Intervalos sem atualização direta não são distribuídos artificialmente entre sábado, domingo ou outros dias.
+            </p>
+            <p>
+              Amostras diretas: clínica ${movementMetrics.directClinicSamples} • Bia ${movementMetrics.directBiaSamples}.
+              Intervalos pulados: ${movementMetrics.skippedByGap}.
+            </p>
+          </div>
+
+          <div class="footer">
+            Gerado pelo VetWorkspace. A leitura de movimento apoia decisões operacionais, mas não substitui avaliação de escala, equipe, complexidade dos atendimentos e capacidade instalada.
+          </div>
+          <script>
+            window.addEventListener('load', function () {
+              setTimeout(function () { window.print(); }, 250);
+            });
+          </script>
+        </body>
+      </html>
+    `)
+    reportWindow.document.close()
+    reportWindow.focus()
+  }
 
   const clinicHistorySeries = useMemo(() => {
     const byMonth = new Map<string, { month: string; value: number; target: number; projected: boolean }>()
@@ -9525,6 +9866,9 @@ export default function VetWorkspaceBeatrizV28() {
           <button onClick={() => setActiveTab('clinicaprojecao')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'clinicaprojecao' ? 'bg-violet-500 text-white shadow-sm' : 'text-violet-900/70 hover:bg-violet-50'}`}>
             <Activity className="w-4 h-4" /> Projeção da Clínica
           </button>
+          <button onClick={() => setActiveTab('movimento')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'movimento' ? 'bg-sky-600 text-white shadow-sm' : 'text-sky-900/70 hover:bg-sky-50'}`}>
+            <CalendarIcon className="w-4 h-4" /> Dias de Movimento
+          </button>
 
           <button onClick={() => setActiveTab('receitas')} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-semibold transition ${activeTab === 'receitas' ? 'bg-pink-500 text-white shadow-sm' : 'text-pink-900/70 hover:bg-pink-50'}`}>
             <FileText className="w-4 h-4" /> Receitas Veterinárias 🧾
@@ -11198,6 +11542,291 @@ export default function VetWorkspaceBeatrizV28() {
 
           {activeTab === 'wishlist' && (
             <WishlistTab key={`wishlist-cloud-${wishlistRemoteVersion}`} />
+          )}
+
+          {activeTab === 'movimento' && (
+            <div className="max-w-6xl mx-auto space-y-6">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-sky-600">Padrão semanal</span>
+                    <span className={`text-[9px] font-bold rounded-full px-2 py-0.5 border ${
+                      movementMetrics.isClosed
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}>
+                      {movementMetrics.isClosed ? 'Mês fechado ✓' : 'Dados em formação'}
+                    </span>
+                  </div>
+                  <h2 className="text-2xl font-extrabold text-sky-950">Dias de Movimento</h2>
+                  <p className="text-xs text-stone-400 mt-1 max-w-3xl">
+                    O mapa usa somente dias consecutivos realmente alimentados. Se sexta for atualizada e a próxima leitura for só na segunda,
+                    o intervalo ajuda a projeção geral, mas não vira movimento inventado de sábado ou domingo.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">
+                    Mês analisado
+                    <input
+                      type="month"
+                      value={movementSelectedMonth}
+                      onChange={(e) => setMovementSelectedMonth(e.target.value)}
+                      className="mt-1 block bg-white border border-sky-200 rounded-xl px-3 py-2 text-xs font-bold text-sky-950 focus:outline-none"
+                    />
+                  </label>
+
+                  {movementSelectedMonth !== currentFinanceMonthKey && (
+                    <button
+                      type="button"
+                      onClick={() => setMovementSelectedMonth(currentFinanceMonthKey)}
+                      className="h-9 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[10px] font-extrabold text-sky-700"
+                    >
+                      Mês atual
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                <div className="bg-white border border-pink-100 rounded-3xl p-5 md:p-6 shadow-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5">
+                    <div>
+                      <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-pink-500">Bia • segunda a sexta</div>
+                      <h3 className="text-base font-black text-pink-950 mt-1">Movimento por dia de trabalho</h3>
+                      <p className="text-[9px] text-stone-400 mt-1">
+                        Usa a diferença diária de CPF + CNPJ somente quando os dois acumulados foram registrados em dias consecutivos.
+                      </p>
+                    </div>
+                    <span className="text-[9px] font-bold text-stone-500 bg-stone-50 border border-stone-200 rounded-full px-2.5 py-1">
+                      {movementMetrics.directBiaSamples} amostra(s)
+                    </span>
+                  </div>
+
+                  {(() => {
+                    const maxTypical = Math.max(...movementMetrics.biaStats.map(item => item.typical), 1)
+                    return (
+                      <div className="space-y-3">
+                        {movementMetrics.biaStats.map(item => (
+                          <div key={`bia-movement-${item.dayIndex}`} className="rounded-2xl border border-stone-100 bg-stone-50/50 p-3.5">
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-xs font-extrabold text-stone-800">{item.label}</span>
+                                  <span className={`text-[8px] font-extrabold rounded-full border px-2 py-0.5 ${
+                                    item.confidence.tone === 'emerald'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : item.confidence.tone === 'sky'
+                                        ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                        : item.confidence.tone === 'amber'
+                                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                          : item.confidence.tone === 'rose'
+                                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                            : 'bg-stone-50 text-stone-500 border-stone-200'
+                                  }`}>
+                                    {item.confidence.label}
+                                  </span>
+                                </div>
+                                <div className="text-[9px] text-stone-400 mt-1">
+                                  {item.samples > 0
+                                    ? `Média ${formatCommissionCurrency(item.average)} • ${item.samples} amostra(s)`
+                                    : 'Ainda sem amostra direta suficiente'}
+                                </div>
+                              </div>
+                              <div className="text-right shrink-0">
+                                <div className="text-[8px] font-bold uppercase tracking-wider text-stone-400">Típico</div>
+                                <div className="text-sm font-black text-pink-700">
+                                  {item.samples > 0 ? formatCommissionCurrency(item.typical) : '—'}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="h-2 rounded-full bg-stone-200 overflow-hidden mt-3">
+                              <div
+                                className="h-full rounded-full bg-pink-400 transition-all"
+                                style={{ width: item.samples > 0 ? `${Math.max(6, (item.typical / maxTypical) * 100)}%` : '0%' }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  })()}
+
+                  <div className="mt-4 rounded-2xl bg-pink-50/60 border border-pink-100 p-4 text-[10px] text-pink-900">
+                    {movementMetrics.biaStrongest ? (
+                      <>
+                        <strong>{movementMetrics.biaStrongest.label}</strong> é, por enquanto, o dia de maior movimento típico da Bia
+                        ({formatCommissionCurrency(movementMetrics.biaStrongest.typical)}).
+                        {movementMetrics.biaWeakest && movementMetrics.biaWeakest !== movementMetrics.biaStrongest && (
+                          <> O menor movimento típico observado está em <strong>{movementMetrics.biaWeakest.label}</strong>.</>
+                        )}
+                      </>
+                    ) : (
+                      <>O padrão começa a aparecer quando houver registros diretos em pelo menos dois dias úteis consecutivos.</>
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-white border border-violet-100 rounded-3xl p-5 md:p-6 shadow-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5">
+                    <div>
+                      <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-violet-500">Clínica • segunda a domingo</div>
+                      <h3 className="text-base font-black text-violet-950 mt-1">Movimento por dia da semana</h3>
+                      <p className="text-[9px] text-stone-400 mt-1">
+                        Sábado e domingo só recebem valor quando houver registros diretos consecutivos. Nada é preenchido artificialmente.
+                      </p>
+                    </div>
+                    <span className="text-[9px] font-bold text-stone-500 bg-stone-50 border border-stone-200 rounded-full px-2.5 py-1">
+                      {movementMetrics.directClinicSamples} amostra(s)
+                    </span>
+                  </div>
+
+                  {(() => {
+                    const maxTypical = Math.max(...movementMetrics.clinicStats.map(item => item.typical), 1)
+                    return (
+                      <div className="space-y-3">
+                        {movementMetrics.clinicStats.map(item => (
+                          <div key={`clinic-movement-${item.dayIndex}`} className="rounded-2xl border border-stone-100 bg-stone-50/50 p-3.5">
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-xs font-extrabold text-stone-800">{item.label}</span>
+                                  <span className={`text-[8px] font-extrabold rounded-full border px-2 py-0.5 ${
+                                    item.confidence.tone === 'emerald'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : item.confidence.tone === 'sky'
+                                        ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                        : item.confidence.tone === 'amber'
+                                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                          : item.confidence.tone === 'rose'
+                                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                            : 'bg-stone-50 text-stone-500 border-stone-200'
+                                  }`}>
+                                    {item.confidence.label}
+                                  </span>
+                                </div>
+                                <div className="text-[9px] text-stone-400 mt-1">
+                                  {item.samples > 0
+                                    ? `Média ${formatCommissionCurrency(item.average)} • ${item.samples} amostra(s)`
+                                    : 'Sem dado direto — não estimado artificialmente'}
+                                </div>
+                              </div>
+                              <div className="text-right shrink-0">
+                                <div className="text-[8px] font-bold uppercase tracking-wider text-stone-400">Típico</div>
+                                <div className="text-sm font-black text-violet-700">
+                                  {item.samples > 0 ? formatCommissionCurrency(item.typical) : '—'}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="h-2 rounded-full bg-stone-200 overflow-hidden mt-3">
+                              <div
+                                className="h-full rounded-full bg-violet-400 transition-all"
+                                style={{ width: item.samples > 0 ? `${Math.max(6, (item.typical / maxTypical) * 100)}%` : '0%' }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  })()}
+
+                  <div className="mt-4 rounded-2xl bg-violet-50/60 border border-violet-100 p-4 text-[10px] text-violet-900">
+                    {movementMetrics.clinicStrongest ? (
+                      <>
+                        <strong>{movementMetrics.clinicStrongest.label}</strong> é, por enquanto, o dia de maior movimento típico da clínica
+                        ({formatCommissionCurrency(movementMetrics.clinicStrongest.typical)}).
+                        {movementMetrics.clinicWeakest && movementMetrics.clinicWeakest !== movementMetrics.clinicStrongest && (
+                          <> O menor movimento típico observado está em <strong>{movementMetrics.clinicWeakest.label}</strong>.</>
+                        )}
+                      </>
+                    ) : (
+                      <>Ainda não há dois dias consecutivos da clínica registrados diretamente neste mês.</>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-stone-950 text-white rounded-3xl p-5 md:p-6 shadow-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Intervalos pulados</div>
+                    <div className="text-2xl font-black mt-1">{movementMetrics.skippedByGap}</div>
+                    <div className="text-[9px] text-stone-500 mt-1">Ex.: sexta → segunda. Não entram no ranking semanal.</div>
+                  </div>
+                  <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Bia sem registro direto</div>
+                    <div className="text-2xl font-black mt-1">{movementMetrics.skippedBiaMissingDirect}</div>
+                    <div className="text-[9px] text-stone-500 mt-1">Dias úteis que não tinham CPF + CNPJ confirmados nos dois dias.</div>
+                  </div>
+                  <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Clínica sem registro direto</div>
+                    <div className="text-2xl font-black mt-1">{movementMetrics.skippedClinicMissingDirect}</div>
+                    <div className="text-[9px] text-stone-500 mt-1">Não são preenchidos com estimativa só para completar o gráfico.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-white via-sky-50/40 to-violet-50/40 border border-sky-100 rounded-3xl p-5 md:p-6 shadow-xs">
+                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                  <div>
+                    <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-sky-600">Relatório mensal automático</div>
+                    <h3 className="text-lg font-black text-sky-950 mt-1">{formatCommissionMonth(movementSelectedMonth)}</h3>
+                    <p className="text-[10px] text-stone-500 mt-1 max-w-2xl">
+                      Um resumo limpo para discutir fluxo, escala e necessidade de cobertura com o dono da clínica.
+                      O relatório descreve o movimento observado; decisões de equipe continuam dependendo da operação real.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`text-[9px] font-extrabold rounded-full border px-2.5 py-1 ${
+                      movementMetrics.isClosed
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}>
+                      {movementMetrics.isClosed ? 'RELATÓRIO FECHADO' : 'RELATÓRIO PARCIAL'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={printMovementReport}
+                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-[10px] font-extrabold shadow-xs"
+                    >
+                      <Printer className="w-4 h-4" /> Imprimir / Salvar PDF
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
+                  <div className="rounded-2xl bg-white border border-sky-100 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Faturamento da clínica</div>
+                    <div className="text-xl font-black text-violet-800 mt-1">
+                      {movementMetrics.clinicTotal > 0 ? formatCommissionCurrency(movementMetrics.clinicTotal) : '—'}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-white border border-sky-100 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Dia mais forte da clínica</div>
+                    <div className="text-xl font-black text-sky-800 mt-1">{movementMetrics.clinicStrongest?.label || '—'}</div>
+                    <div className="text-[9px] text-stone-400 mt-1">
+                      {movementMetrics.clinicStrongest
+                        ? `Típico ${formatCommissionCurrency(movementMetrics.clinicStrongest.typical)}`
+                        : 'Aguardando mais dados'}
+                    </div>
+                  </div>
+                  <div className="rounded-2xl bg-white border border-sky-100 p-4">
+                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-stone-400">Dia mais forte da Bia</div>
+                    <div className="text-xl font-black text-pink-800 mt-1">{movementMetrics.biaStrongest?.label || '—'}</div>
+                    <div className="text-[9px] text-stone-400 mt-1">
+                      {movementMetrics.biaStrongest
+                        ? `Típico ${formatCommissionCurrency(movementMetrics.biaStrongest.typical)}`
+                        : 'Aguardando mais dados'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-[10px] text-amber-900">
+                  <strong>Leitura honesta:</strong> o movimento típico usa a mediana, então um atendimento excepcionalmente caro não vira automaticamente o padrão daquele dia.
+                  Sábado/domingo sem alimentação direta ficam como “sem dados”, e não recebem valores artificiais.
+                </div>
+              </div>
+            </div>
           )}
 
           {activeTab === 'receitas' && (
