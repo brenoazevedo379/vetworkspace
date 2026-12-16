@@ -6618,6 +6618,50 @@ export default function VetWorkspaceBeatrizV28() {
         ? commissionValue(commissionProjection.clinicTarget)
         : 0
     )
+
+    const clinicTargetPercent =
+      clinicTarget > 0
+        ? (clinicTotal / clinicTarget) * 100
+        : 0
+
+    const clinicTargetRemaining =
+      clinicTarget > 0
+        ? Math.max(clinicTarget - clinicTotal, 0)
+        : 0
+
+    const clinicTopDays = [...selected.clinicPoints]
+      .sort((a, b) => b.value - a.value || a.dateKey.localeCompare(b.dateKey))
+      .slice(0, 3)
+      .map((point, index) => ({
+        ...point,
+        rank: index + 1,
+        weekdayLabel:
+          weekdayDefs.find(item => item.dayIndex === point.dayIndex)?.label || 'Dia',
+      }))
+
+    const previousMonthDate = new Date(
+      Date.UTC(selectedYear, selectedMonthNumber - 2, 1)
+    )
+    const previousMonthKey =
+      `${previousMonthDate.getUTCFullYear()}-${String(previousMonthDate.getUTCMonth() + 1).padStart(2, '0')}`
+
+    const previousClosed = commissionClosedMonths.find(
+      item => item.month === previousMonthKey
+    )
+
+    const previousRows = allSnapshots
+      .filter(item => item.month === previousMonthKey)
+      .sort((a, b) => a.day - b.day)
+
+    const previousLatest = previousRows[previousRows.length - 1]
+    const previousClinicTotal =
+      previousClosed?.clinicSales ?? previousLatest?.clinicSales ?? 0
+
+    const clinicMonthChangePercent =
+      previousClinicTotal > 0
+        ? ((clinicTotal - previousClinicTotal) / previousClinicTotal) * 100
+        : null
+
     const biaSalesTotal = closed
       ? closed.cpfSales + closed.cnpjSales
       : latest
@@ -6651,6 +6695,12 @@ export default function VetWorkspaceBeatrizV28() {
       closed,
       clinicTotal,
       clinicTarget,
+      clinicTargetPercent,
+      clinicTargetRemaining,
+      clinicTopDays,
+      previousMonthKey,
+      previousClinicTotal,
+      clinicMonthChangePercent,
       biaSalesTotal,
       isClosed: Boolean(closed),
       isCurrent: movementSelectedMonth === currentFinanceMonthKey,
@@ -6722,10 +6772,39 @@ export default function VetWorkspaceBeatrizV28() {
       `).join('')
 
     const monthLabel = formatCommissionMonth(movementSelectedMonth)
+    const previousMonthLabel = formatCommissionMonth(movementMetrics.previousMonthKey)
     const clinicStrong = movementMetrics.clinicStrongest
     const clinicWeak = movementMetrics.clinicWeakest
     const biaStrong = movementMetrics.biaStrongest
     const status = movementMetrics.isClosed ? 'Mês fechado' : 'Relatório parcial'
+
+    const targetSummary =
+      movementMetrics.clinicTarget > 0
+        ? movementMetrics.clinicTargetPercent >= 100
+          ? `A clínica atingiu ${movementMetrics.clinicTargetPercent.toFixed(1).replace('.', ',')}% da meta mensal.`
+          : `A clínica atingiu ${movementMetrics.clinicTargetPercent.toFixed(1).replace('.', ',')}% da meta mensal e faltam ${currency(movementMetrics.clinicTargetRemaining)} para alcançar a meta.`
+        : 'Não há meta mensal informada para este período.'
+
+    const monthComparisonSummary =
+      movementMetrics.previousClinicTotal > 0 &&
+      movementMetrics.clinicMonthChangePercent !== null
+        ? movementMetrics.clinicMonthChangePercent >= 0
+          ? `O faturamento está ${Math.abs(movementMetrics.clinicMonthChangePercent).toFixed(1).replace('.', ',')}% acima de ${previousMonthLabel}.`
+          : `O faturamento está ${Math.abs(movementMetrics.clinicMonthChangePercent).toFixed(1).replace('.', ',')}% abaixo de ${previousMonthLabel}.`
+        : 'Ainda não há base suficiente para comparação com o mês anterior.'
+
+    const atypicalSummary =
+      movementMetrics.clinicAtypicalDays.length > 0
+        ? `Foram detectados ${movementMetrics.clinicAtypicalDays.length} dia(s) acima do padrão histórico do respectivo dia da semana.`
+        : 'Não foram detectados dias suficientemente extremos para classificação como atípicos com a base disponível.'
+
+    const strongestSummary =
+      clinicStrong
+        ? `${clinicStrong.label} apresentou o maior movimento típico observado (${currency(clinicStrong.typical)}).`
+        : 'Ainda não há amostras diretas suficientes para identificar o dia da semana mais forte.'
+
+    const executiveSummary =
+      `${targetSummary} ${monthComparisonSummary} ${strongestSummary} ${atypicalSummary}`
 
     const clinicObservation = clinicStrong
       ? `${clinicStrong.label} apresentou o maior movimento típico observado (${currency(clinicStrong.typical)}). Vale avaliar se a cobertura de equipe nesse dia está adequada.`
@@ -6749,6 +6828,64 @@ export default function VetWorkspaceBeatrizV28() {
         <div class="value">${movementMetrics.biaSalesTotal > 0 ? currency(movementMetrics.biaSalesTotal) : '—'}</div>
       </div>
     `
+
+    const targetCardHtml = movementMetrics.clinicTarget > 0 ? `
+      <div class="card">
+        <div class="label">Atingimento da meta</div>
+        <div class="value">${movementMetrics.clinicTargetPercent.toFixed(1).replace('.', ',')}%</div>
+        <div class="subvalue">${
+          movementMetrics.clinicTargetRemaining > 0
+            ? `Faltam ${currency(movementMetrics.clinicTargetRemaining)}`
+            : 'Meta alcançada'
+        }</div>
+      </div>
+    ` : `
+      <div class="card">
+        <div class="label">Atingimento da meta</div>
+        <div class="value">—</div>
+        <div class="subvalue">Meta não informada</div>
+      </div>
+    `
+
+    const previousMonthCardHtml =
+      movementMetrics.previousClinicTotal > 0 &&
+      movementMetrics.clinicMonthChangePercent !== null
+        ? `
+          <div class="card">
+            <div class="label">Comparação com ${previousMonthLabel}</div>
+            <div class="value">${
+              movementMetrics.clinicMonthChangePercent >= 0 ? '+' : '−'
+            }${Math.abs(movementMetrics.clinicMonthChangePercent).toFixed(1).replace('.', ',')}%</div>
+            <div class="subvalue">${currency(movementMetrics.previousClinicTotal)} no mês anterior</div>
+          </div>
+        `
+        : `
+          <div class="card">
+            <div class="label">Comparação mensal</div>
+            <div class="value">—</div>
+            <div class="subvalue">Sem base anterior suficiente</div>
+          </div>
+        `
+
+    const topDaysHtml = movementMetrics.clinicTopDays.length
+      ? `
+        <h2>Top 3 dias de maior movimento</h2>
+        <div class="topdays">
+          ${movementMetrics.clinicTopDays.map(item => `
+            <div class="topday">
+              <div class="rank">${item.rank}º</div>
+              <div>
+                <div class="topday-date">${formatLocalDate(item.dateKey)} • ${item.weekdayLabel}</div>
+                <div class="topday-value">${currency(item.value)}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `
+      : `
+        <h2>Top 3 dias de maior movimento</h2>
+        <div class="empty">Ainda não há amostras diretas suficientes para montar o ranking do mês.</div>
+      `
 
     const biaSectionHtml = clinicOnly ? '' : `
       <h2>Movimento da Bia — segunda a sexta</h2>
@@ -6803,6 +6940,15 @@ export default function VetWorkspaceBeatrizV28() {
             .card { border: 1px solid #e7e5e4; border-radius: 12px; padding: 12px; }
             .card .label { font-size: 10px; text-transform: uppercase; color: #78716c; font-weight: bold; }
             .card .value { font-size: 18px; font-weight: 800; margin-top: 5px; }
+            .card .subvalue { margin-top: 4px; font-size: 9px; color: #78716c; }
+            .executive { margin: 18px 0; padding: 14px; border: 1px solid #c4b5fd; background: #f5f3ff; border-radius: 12px; }
+            .executive strong { color: #4c1d95; }
+            .topdays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+            .topday { display: flex; align-items: center; gap: 10px; border: 1px solid #e7e5e4; border-radius: 12px; padding: 11px; }
+            .rank { width: 28px; height: 28px; border-radius: 999px; background: #f5f3ff; color: #5b21b6; font-weight: 800; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+            .topday-date { font-size: 9px; color: #78716c; font-weight: 700; }
+            .topday-value { margin-top: 3px; font-size: 14px; font-weight: 800; color: #292524; }
+            .empty { border: 1px dashed #d6d3d1; border-radius: 10px; padding: 12px; color: #78716c; font-size: 10px; }
             table { width: 100%; border-collapse: collapse; margin-top: 8px; }
             th, td { text-align: left; border-bottom: 1px solid #e7e5e4; padding: 8px 6px; font-size: 10px; }
             th { background: #fafaf9; font-size: 9px; text-transform: uppercase; color: #57534e; }
@@ -6824,6 +6970,11 @@ export default function VetWorkspaceBeatrizV28() {
             ${clinicOnly ? '<span class="privacy">Somente dados da clínica</span>' : '<span class="badge">Uso interno</span>'}
           </div>
 
+          <div class="executive">
+            <strong>Resumo executivo</strong>
+            <p>${executiveSummary}</p>
+          </div>
+
           <div class="summary">
             <div class="card">
               <div class="label">Faturamento da clínica</div>
@@ -6833,8 +6984,12 @@ export default function VetWorkspaceBeatrizV28() {
               <div class="label">Meta da clínica</div>
               <div class="value">${movementMetrics.clinicTarget > 0 ? currency(movementMetrics.clinicTarget) : '—'}</div>
             </div>
+            ${targetCardHtml}
+            ${previousMonthCardHtml}
             ${biaSummaryHtml}
           </div>
+
+          ${topDaysHtml}
 
           <h2>Movimento da clínica — segunda a domingo</h2>
           <table>
@@ -6876,6 +7031,7 @@ export default function VetWorkspaceBeatrizV28() {
               Um dia só é sinalizado como acima do padrão depois de existir uma base mínima de três ocorrências anteriores do mesmo dia da semana.
               “Acima do padrão” exige aproximadamente o dobro do movimento típico, além de um critério de dispersão.
               “Atípico forte” exige aproximadamente quatro vezes o típico, também respeitando a dispersão observada.
+              O Top 3 considera apenas movimentos derivados de dias consecutivos com atualização direta confirmada da clínica.
             </p>
           </div>
 
