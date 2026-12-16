@@ -6186,6 +6186,61 @@ export default function VetWorkspaceBeatrizV28() {
       item => item.clinicSales || 0
     ).slice(-7)
 
+    const commissionTrend = (() => {
+      const values = commissionDailySeries.map(item => item.value)
+
+      if (values.length < 2) {
+        return {
+          key: 'learning' as const,
+          label: 'Aprendendo seu ritmo',
+          emoji: '🌱',
+          message: 'Ainda tem poucos dias confirmados. Cada nova atualização deixa essa leitura mais inteligente.',
+        }
+      }
+
+      const lastValue = values[values.length - 1]
+      const referenceValues = values.slice(Math.max(0, values.length - 4), -1)
+      const referenceAverage = referenceValues.length
+        ? referenceValues.reduce((sum, value) => sum + value, 0) / referenceValues.length
+        : 0
+
+      if (referenceAverage <= 0) {
+        return {
+          key: 'stable' as const,
+          label: 'Ritmo se formando',
+          emoji: '✨',
+          message: 'O histórico ainda está ganhando forma. A projeção vai se ajustar conforme os próximos dias entrarem.',
+        }
+      }
+
+      const variation = (lastValue - referenceAverage) / referenceAverage
+
+      if (variation >= 0.12) {
+        return {
+          key: 'up' as const,
+          label: 'Ritmo acelerando',
+          emoji: '💖',
+          message: 'A última atualização veio mais forte que a média recente. Se esse ritmo continuar, a projeção pode subir.',
+        }
+      }
+
+      if (variation <= -0.12) {
+        return {
+          key: 'down' as const,
+          label: 'Ritmo mais calmo',
+          emoji: '🌷',
+          message: 'Os últimos números vieram mais leves. Isso não define o mês — um ou dois dias fortes já mudam a leitura.',
+        }
+      }
+
+      return {
+        key: 'stable' as const,
+        label: 'Ritmo estável',
+        emoji: '🦋',
+        message: 'O ritmo está parecido com os últimos registros. A projeção continua se recalibrando a cada atualização.',
+      }
+    })()
+
     const currentSnapshotCount = currentMonthRows.length
     const commissionRecentCount = Math.max(cpfProjection.recentCount, cnpjProjection.recentCount)
     const clinicRecentCount = clinicProjection.recentCount
@@ -6259,6 +6314,7 @@ export default function VetWorkspaceBeatrizV28() {
       totalTargetOnTrack: totalTarget > 0 && projectedTotalSales >= totalTarget,
       commissionDailySeries,
       clinicDailySeries,
+      commissionTrend,
       currentSnapshotCount,
       commissionRecentCount,
       clinicRecentCount,
@@ -13992,6 +14048,7 @@ export default function VetWorkspaceBeatrizV28() {
                     <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-pink-500">Resultado principal</div>
                     <h3 className="text-sm font-black text-pink-950 mt-1">Projeção de vendas no fechamento do mês</h3>
                     <p className="text-[10px] text-stone-400 mt-1">Quanto as vendas tendem a alcançar usando o ritmo recente sem deixar um único dia forte dominar a conta.</p>
+                    <p className="text-[9px] font-bold text-pink-500 mt-1">Projeção ≠ destino. Ela muda sempre que entram novos dados. ✨</p>
                   </div>
                   <div className="text-[9px] font-bold text-stone-400 bg-stone-50 border border-stone-200 rounded-full px-2.5 py-1">
                     Dia {commissionMetrics.currentDay} → dia {commissionMetrics.totalDays}
@@ -14088,6 +14145,60 @@ export default function VetWorkspaceBeatrizV28() {
                           Meta CPF: {commissionMetrics.optimisticCpfSales >= commissionMetrics.cpfTarget ? 'bate ✓' : 'fica abaixo'}
                         </div>
                       )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="relative overflow-hidden bg-gradient-to-br from-pink-50 via-fuchsia-50/80 to-violet-50 border border-pink-200 rounded-3xl p-5 md:p-6 shadow-xs">
+                <div className="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-pink-200/30 blur-2xl pointer-events-none" />
+                <div className="absolute -bottom-10 -left-8 w-28 h-28 rounded-full bg-violet-200/30 blur-2xl pointer-events-none" />
+
+                <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 border border-pink-200 px-2.5 py-1 text-[9px] font-extrabold text-pink-700">
+                        <Sparkles className="w-3 h-3" />
+                        Lembrete da Bia ✨
+                      </span>
+
+                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-extrabold ${
+                        commissionMetrics.commissionTrend.key === 'up'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          : commissionMetrics.commissionTrend.key === 'down'
+                            ? 'bg-amber-50 border-amber-200 text-amber-700'
+                            : commissionMetrics.commissionTrend.key === 'stable'
+                              ? 'bg-sky-50 border-sky-200 text-sky-700'
+                              : 'bg-violet-50 border-violet-200 text-violet-700'
+                      }`}>
+                        <span>{commissionMetrics.commissionTrend.emoji}</span>
+                        {commissionMetrics.commissionTrend.label}
+                      </span>
+                    </div>
+
+                    <h3 className="text-lg md:text-xl font-black text-pink-950 mt-3">
+                      Essa projeção não é o seu limite 💗
+                    </h3>
+                    <p className="text-[11px] md:text-xs text-stone-600 mt-1.5 leading-relaxed max-w-3xl">
+                      Ela é só uma fotografia do ritmo de hoje. Cada nova venda muda a conta — e um dia forte pode mexer bastante no fechamento do mês.
+                    </p>
+
+                    <div className="mt-3 rounded-2xl bg-white/70 border border-white px-3.5 py-3 text-[10px] font-semibold text-violet-800">
+                      {commissionMetrics.commissionTrend.message}
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 flex flex-col sm:flex-row lg:flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById('quanto-preciso-vender')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white px-4 py-2.5 text-[10px] font-extrabold shadow-sm transition"
+                    >
+                      <Heart className="w-3.5 h-3.5 fill-pink-100" />
+                      Tenho uma meta na cabeça
+                    </button>
+                    <div className="text-[8px] text-center text-stone-400 font-semibold">
+                      Pode testar sem compromisso 🌸
                     </div>
                   </div>
                 </div>
@@ -14192,13 +14303,13 @@ export default function VetWorkspaceBeatrizV28() {
                 </div>
               </div>
 
-              <div className="bg-gradient-to-br from-white via-emerald-50/30 to-sky-50/40 border border-emerald-100 rounded-3xl p-5 md:p-6 shadow-xs space-y-4">
+              <div id="quanto-preciso-vender" className="bg-gradient-to-br from-white via-emerald-50/30 to-sky-50/40 border border-emerald-100 rounded-3xl p-5 md:p-6 shadow-xs space-y-4 scroll-mt-24">
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                   <div>
                     <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-600">Cálculo ao contrário</div>
-                    <h3 className="text-base font-black text-emerald-950 mt-1">Quanto preciso vender?</h3>
+                    <h3 className="text-base font-black text-emerald-950 mt-1">Quanto preciso vender? ✨</h3>
                     <p className="text-[10px] text-stone-400 mt-1 max-w-2xl">
-                      Digite quanto ela quer fechar de comissão. O cálculo desconta a comissão já gerada e mostra a venda adicional necessária.
+                      Se tiver uma meta na cabeça, pode testar aqui quando quiser. Não precisa preencher todo mês: o cálculo desconta a comissão já gerada e mostra o caminho necessário.
                     </p>
                   </div>
 
